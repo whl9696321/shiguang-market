@@ -161,5 +161,5 @@ powershell -ExecutionPolicy Bypass -File .\start-all.ps1
 
 ## 作者与仓库
 
-- Git 仓库：`<GITHUB_REPO_URL>`
+- Git 仓库：`https://github.com/whl9696321/shiguang-market`
 - 课程设计演示项目 · 2026
