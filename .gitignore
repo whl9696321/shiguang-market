@@ -1,0 +1,19 @@
+# dependencies
+node_modules/
+
+# build output
+frontend/dist/
+java-service/out/
+asm/verify.exe
+
+# runtime data & logs
+*.log
+backend/data/*.db
+backend/data/*.db-*
+backend/uploads/*
+!backend/uploads/seed/
+
+# local scripts / os
+.run/
+.DS_Store
+Thumbs.db
