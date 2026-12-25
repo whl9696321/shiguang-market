@@ -1,0 +1,47 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(16,30,23)"/>
+    </fill>
+  </style>
+  <data>
+    <!-- citation: [16] -->
+    <img src="@./frontend/src/assets/banners/banner-2.jpg" topLeftX="0" topLeftY="0" width="960" height="540"/>
+    <shape type="rect" topLeftX="0" topLeftY="0" width="960" height="540">
+      <fill>
+        <fillColor color="linear-gradient(180deg, rgba(12,26,19,0.86) 0%, rgba(12,26,19,0.72) 55%, rgba(12,26,19,0.88) 100%)"/>
+      </fill>
+    </shape>
+    <img src="Nf4ObT9jSobN7nxVOAncO8TN6Pb" topLeftX="458" topLeftY="114" width="44" height="44"/>
+    <shape type="text" topLeftX="180" topLeftY="176" width="600" height="56">
+      <content textType="title" fontSize="38" bold="true" color="rgba(255,255,255,1)" textAlign="center"><p>谢谢观看</p></content>
+    </shape>
+    <shape type="text" topLeftX="160" topLeftY="240" width="640" height="34">
+      <content textType="body" fontSize="20" color="rgba(255,255,255,0.94)" textAlign="center"><p>拾光集市 · 让每一件闲置都被看见</p></content>
+    </shape>
+    <line startX="444" startY="294" endX="516" endY="294">
+      <border color="rgb(191,240,200)" width="3"/>
+    </line>
+    <shape type="text" topLeftX="160" topLeftY="314" width="640" height="26">
+      <content textType="body" fontSize="15" color="rgba(255,255,255,0.88)" textAlign="center"><p>演示账号 demo / 123456　·　请老师批评指正</p></content>
+    </shape>
+    <shape type="text" topLeftX="160" topLeftY="348" width="640" height="22">
+      <content textType="body" fontSize="14" color="rgba(255,255,255,0.78)" textAlign="center"><p>github.com/whl9696321/shiguang-market</p></content>
+    </shape>
+    <shape type="rect" topLeftX="0" topLeftY="488" width="960" height="52">
+      <fill>
+        <fillColor color="rgb(11,24,18)"/>
+      </fill>
+    </shape>
+    <shape type="text" topLeftX="180" topLeftY="503" width="600" height="24">
+      <content textType="body" fontSize="13" color="rgba(255,255,255,0.70)" textAlign="center"><p>软件专业 · 课程设计 · 2026 年 12 月　·　拾光集市</p></content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <p>我的汇报就到这里，谢谢各位老师。</p>
+      <p>如果现场需要验证，可以用 demo 账号登录，首页、逛市场、商品详情、发布闲置、数据看板都可以直接演示。</p>
+      <p>源码和运行说明都在 GitHub 仓库里，欢迎老师批评指正。</p>
+    </content>
+  </note>
+</slide>

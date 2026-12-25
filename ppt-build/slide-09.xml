@@ -1,0 +1,99 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="56" topLeftY="24" width="400" height="20">
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" letterSpacing="1"><p>04　前后端联系</p></content>
+    </shape>
+    <shape type="text" topLeftX="56" topLeftY="46" width="790" height="42">
+      <content textType="body" fontSize="28" bold="true" color="rgba(28,40,34,1)"><p>统一 REST 契约 + JWT：前后端各自独立，只靠 /api 说话</p></content>
+    </shape>
+    <line startX="56" startY="94" endX="904" endY="94">
+      <border color="rgb(216,224,218)" width="1"/>
+    </line>
+    <img src="Nf4ObT9jSobN7nxVOAncO8TN6Pb" topLeftX="878" topLeftY="30" width="26" height="26"/>
+    <!-- citation: [13] -->
+    <table topLeftX="56" topLeftY="108" width="560" height="344">
+      <colgroup>
+        <col width="122"/>
+        <col width="246"/>
+        <col/>
+      </colgroup>
+      <tr height="34">
+        <td><fill><fillColor color="rgba(31,107,74,1)"/></fill><content textType="body" fontSize="14" bold="true" color="rgba(255,255,255,1)" textAlign="left"><p>模块</p></content></td>
+        <td><fill><fillColor color="rgba(31,107,74,1)"/></fill><content textType="body" fontSize="14" bold="true" color="rgba(255,255,255,1)" textAlign="left"><p>关键接口</p></content></td>
+        <td><fill><fillColor color="rgba(31,107,74,1)"/></fill><content textType="body" fontSize="14" bold="true" color="rgba(255,255,255,1)" textAlign="left"><p>作用</p></content></td>
+      </tr>
+      <tr>
+        <td><content textType="body" fontSize="14" bold="true" color="rgba(31,107,74,1)" textAlign="left"><p>auth 认证</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(28,40,34,1)" textAlign="left"><p>POST /api/auth/login · /register · GET/PUT /api/auth/me</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(92,107,99,1)" textAlign="left"><p>bcrypt 校验密码，签发 7 天 JWT</p></content></td>
+      </tr>
+      <tr>
+        <td><content textType="body" fontSize="14" bold="true" color="rgba(31,107,74,1)" textAlign="left"><p>products 浏览</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(28,40,34,1)" textAlign="left"><p>GET /api/products · GET /api/products/:id · /:id/similar</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(92,107,99,1)" textAlign="left"><p>筛选分页、卖家资料、相似推荐</p></content></td>
+      </tr>
+      <tr>
+        <td><content textType="body" fontSize="14" bold="true" color="rgba(31,107,74,1)" textAlign="left"><p>products 发布</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(28,40,34,1)" textAlign="left"><p>POST /api/products（multipart）· PATCH /:id/status · DELETE /:id</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(92,107,99,1)" textAlign="left"><p>多图入库并自动取主色，改状态或删除</p></content></td>
+      </tr>
+      <tr>
+        <td><content textType="body" fontSize="14" bold="true" color="rgba(31,107,74,1)" textAlign="left"><p>互动</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(28,40,34,1)" textAlign="left"><p>POST /:id/favorite · GET/POST /:id/messages · GET /api/favorites</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(92,107,99,1)" textAlign="left"><p>收藏、留言（≤ 300 字）</p></content></td>
+      </tr>
+      <tr>
+        <td><content textType="body" fontSize="14" bold="true" color="rgba(31,107,74,1)" textAlign="left"><p>orders 交易</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(28,40,34,1)" textAlign="left"><p>POST /api/orders · GET /api/orders · PATCH /api/orders/:id</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(92,107,99,1)" textAlign="left"><p>下单、我的订单、完成或取消</p></content></td>
+      </tr>
+      <tr>
+        <td><content textType="body" fontSize="14" bold="true" color="rgba(31,107,74,1)" textAlign="left"><p>system 系统</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(28,40,34,1)" textAlign="left"><p>GET /api/dashboard/overview · /api/asm/verify · /api/services/status</p></content></td>
+        <td><content textType="body" fontSize="14" color="rgba(92,107,99,1)" textAlign="left"><p>看板聚合、汇编校验码、健康检查</p></content></td>
+      </tr>
+    </table>
+    <!-- citation: [13] -->
+    <shape type="text" topLeftX="644" topLeftY="108" width="260" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(31,107,74,1)"><p>鉴权链路</p></content>
+    </shape>
+    <shape type="text" topLeftX="644" topLeftY="138" width="260" height="132">
+      <content textType="body" fontSize="14" color="rgba(28,40,34,1)" lineSpacing="multiple:1.6">
+        <p>1　登录拿到 token，前端存 localStorage</p>
+        <p>2　Axios 拦截器加 Authorization: Bearer</p>
+        <p>3　Express 中间件验签，挂上 req.user</p>
+        <p>4　收到 401 清空登录态，回到登录页</p>
+      </content>
+    </shape>
+    <!-- citation: [13] -->
+    <shape type="round-rect" topLeftX="644" topLeftY="276" width="260" height="192" presetHandlers="10">
+      <fill>
+        <fillColor color="rgb(236,243,238)"/>
+      </fill>
+      <content textType="body" fontSize="14" color="rgba(28,40,34,1)" lineSpacing="multiple:1.55" paddingLeft="12" paddingRight="12" paddingTop="10">
+        <p><span bold="true" color="rgba(31,107,74,1)">22 个 Node 路由 + 5 个辅助接口</span></p>
+        <p>Node：auth 4 · products 9 · favorites 1 · orders 3 · system 5</p>
+        <p>Python：/dominant-color、/recommend、/health</p>
+        <p>Java：/stats/overview、/health</p>
+      </content>
+    </shape>
+    <line startX="56" startY="488" endX="904" endY="488">
+      <border color="rgb(228,233,229)" width="1"/>
+    </line>
+    <shape type="text" topLeftX="852" topLeftY="504" width="52" height="18">
+      <content textType="body" fontSize="12" color="rgba(138,150,142,1)" textAlign="right"><p>09</p></content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <p>前后端能够独立，靠的就是这一页的接口契约。Node 后端一共 22 个 REST 路由，分成认证、商品、发布、互动、订单和系统六类。</p>
+      <p>除了登录和注册，其它涉及个人身份的操作都要带 JWT。右上角是完整鉴权链路：登录拿 token，存 localStorage，Axios 统一加 Bearer，Express 中间件验签并挂 req.user，过期或无效就返回 401，前端自动回登录页。</p>
+      <p>此外还有 Python 的 3 个接口和 Java 的 2 个接口，它们只被 Node 调用，不直接暴露给浏览器。</p>
+    </content>
+  </note>
+</slide>

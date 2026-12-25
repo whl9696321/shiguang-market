@@ -1,0 +1,165 @@
+{
+  "references": [
+    {
+      "id": 1,
+      "fact": "项目名「拾光集市 · 校园二手闲置交易平台」，五种技术栈 Vue 3 / Node.js(Express+better-sqlite3) / Python(Pillow) / Java(HttpServer+sqlite-jdbc) / x86-64 汇编，GitHub 公开仓库 whl9696321/shiguang-market",
+      "sources": [
+        {"source": "项目 README.md", "locator": "第 1-30 行、目录结构与技术栈表", "evidence": "拾光集市 · 校园二手闲置交易平台；技术栈：Vue 3、Node.js、Python、Java、x86-64 汇编、SQLite；README 架构图"},
+        {"source": "git log", "locator": "main 分支", "evidence": "ae22c11 feat: 拾光集市…；bd76670 docs: 补充 GitHub 仓库地址"},
+        {"source": "GitHub 页面", "locator": "https://github.com/whl9696321/shiguang-market", "evidence": "whl9696321/shiguang-market Public，2 Commits，main"}
+      ],
+      "kind": "direct",
+      "status": "已实现并推送"
+    },
+    {
+      "id": 2,
+      "fact": "种子数据：8 个分类、4 个用户、14 件商品（在售 10）、17 张商品图、收藏 7、留言 8；演示账号 demo / 123456",
+      "sources": [
+        {"source": "node src/seed.js 运行输出", "locator": "种子数据初始化完成", "evidence": "种子数据初始化完成：分类 8 个，用户 4 个，商品 14 件，图片 17 张；演示账号：demo / 123456"},
+        {"source": "GET http://127.0.0.1:3000/api/dashboard/overview", "locator": "local", "evidence": "{\"users\":4,\"products\":14,\"onSale\":10,\"orders\":5,\"completedOrders\":3,\"gmv\":198,\"favorites\":7,\"messages\":8,\"verifyCalls\":0}"}
+      ],
+      "kind": "direct",
+      "status": "2026-12-25 实际运行数据"
+    },
+    {
+      "id": 3,
+      "fact": "Java 统计服务 /stats/overview 返回的汇总：订单 5（完成 3、取消 1、待处理 1）、GMV 198、平均客单价 66、成交率 60.0、总浏览 2658、收藏 7、留言 8",
+      "sources": [
+        {"source": "GET http://127.0.0.1:8002/stats/overview", "locator": "totals", "evidence": "{\"users\":4,\"products\":14,\"onSale\":10,\"orders\":5,\"completed\":3,\"cancelled\":1,\"pending\":1,\"gmv\":198,\"avgPrice\":66,\"completionRate\":60.0,\"totalViews\":2658,\"favorites\":7,\"messages\":8}"}
+      ],
+      "kind": "direct",
+      "status": "2026-12-25 实际运行数据"
+    },
+    {
+      "id": 4,
+      "fact": "分类分布：数码 3C 6 件、运动户外 3 件、服饰鞋包 2 件、图书教材 1 件、生活家居 1 件、乐器 1 件",
+      "sources": [
+        {"source": "GET http://127.0.0.1:8002/stats/overview", "locator": "categories", "evidence": "[{\"name\":\"数码 3C\",\"count\":6,\"sold\":1,\"gmv\":75},{\"name\":\"运动户外\",\"count\":3,...},{\"name\":\"服饰鞋包\",\"count\":2,...},{\"name\":\"图书教材\",\"count\":1},{\"name\":\"生活家居\",\"count\":1},{\"name\":\"乐器\",\"count\":1}]"}
+      ],
+      "kind": "direct",
+      "status": "2026-12-25 实际运行数据"
+    },
+    {
+      "id": 5,
+      "fact": "价格区间分布：0-50 元 3 件、50-200 元 4 件、200-500 元 3 件、500-1000 元 2 件、1000+ 元 2 件",
+      "sources": [
+        {"source": "GET http://127.0.0.1:8002/stats/overview", "locator": "priceBands", "evidence": "[{\"band\":\"0-50\",\"count\":3},{\"band\":\"50-200\",\"count\":4},{\"band\":\"200-500\",\"count\":3},{\"band\":\"500-1000\",\"count\":2},{\"band\":\"1000+\",\"count\":2}]"}
+      ],
+      "kind": "direct",
+      "status": "2026-12-25 实际运行数据"
+    },
+    {
+      "id": 6,
+      "fact": "近 7 日订单/成交额：12-19 至 12-25 订单数 0/1/0/1/1/1/1，成交额 0/35/0/88/160/75/320 元",
+      "sources": [
+        {"source": "GET http://127.0.0.1:8002/stats/overview", "locator": "daily", "evidence": "[{\"date\":\"12-19\",\"orders\":0,\"gmv\":0},{\"date\":\"12-20\",\"orders\":1,\"gmv\":35},{\"date\":\"12-21\",\"orders\":0,\"gmv\":0},{\"date\":\"12-22\",\"orders\":1,\"gmv\":88},{\"date\":\"12-23\",\"orders\":1,\"gmv\":160},{\"date\":\"12-24\",\"orders\":1,\"gmv\":75},{\"date\":\"12-25\",\"orders\":1,\"gmv\":320}]"}
+      ],
+      "kind": "direct",
+      "status": "2026-12-25 实际运行数据"
+    },
+    {
+      "id": 7,
+      "fact": "卖家信用榜：周阿澈 @xiaozhou 114（完成2·取消0·在架4）、林小满 @xiaolin 110（完成1·取消0·在架5）、余小鱼 @xiaoyu 102（完成0·取消1·在架5）",
+      "sources": [
+        {"source": "GET http://127.0.0.1:8002/stats/overview", "locator": "creditTop", "evidence": "[{\"nickname\":\"周阿澈\",\"username\":\"xiaozhou\",\"credit\":114,\"completed\":2,\"cancelled\":0,\"listed\":4},{\"nickname\":\"林小满\",\"username\":\"xiaolin\",\"credit\":110,\"completed\":1,\"cancelled\":0,\"listed\":5},{\"nickname\":\"余小鱼\",\"username\":\"xiaoyu\",\"credit\":102,\"completed\":0,\"cancelled\":1,\"listed\":5}]"}
+      ],
+      "kind": "direct",
+      "status": "2026-12-25 实际运行数据"
+    },
+    {
+      "id": 8,
+      "fact": "汇编模块运行结果：verify.exe 19900 → {\"code\":\"SG-7869\",\"raw\":3039987869}；verify.exe 135000 → SG-5065；verify.exe --credit 3 1 5 → 117",
+      "sources": [
+        {"source": "asm/verify.exe 实际运行", "locator": "命令行输出", "evidence": "{\"engine\":\"x86-64-asm\",\"input_cents\":19900,\"code\":\"SG-7869\",\"raw\":3039987869}；{\"engine\":\"x86-64-asm\",\"credit\":117}"},
+        {"source": "GET http://127.0.0.1:3000/api/asm/verify?price=199", "locator": "响应", "evidence": "{\"engine\":\"x86-64-asm\",\"input_cents\":19900,\"code\":\"SG-7869\",\"raw\":3039987869,\"price\":199,\"engineLabel\":\"x86-64 原生汇编 (asm/verify.exe)\"}"}
+      ],
+      "kind": "direct",
+      "status": "2026-12-25 实际运行结果"
+    },
+    {
+      "id": 9,
+      "fact": "x86-64 汇编模块实现：GNU as Intel 语法，Windows x64 ABI（ecx 传第 1 个参数，eax 返回），verify_code 用 0x9E3779B1 + MurmurHash3 fmix32（>>13, ×0x85EBCA6B, >>16, ×0xC2B2AE35, >>15）；credit_score 公式 100 + completed×5 − cancelled×3 + listed×1 限幅 0–150；verify.s+main.c 共 83 行",
+      "sources": [
+        {"source": "asm/verify.s", "locator": "第 1-55 行", "evidence": ".intel_syntax noprefix；verify_code: mov eax, ecx; imul eax, eax, 0x9E3779B1; shr edx, 13; xor eax, edx; imul eax, eax, 0x85EBCA6B; … 0xC2B2AE35 … shr edx, 15; ret；credit_score: score=100+completed*5-cancelled*3+listed, clamp 0..150"},
+        {"source": "行数统计", "locator": "asm/*.s,*.c", "evidence": "asm: files=2 lines=83"}
+      ],
+      "kind": "direct",
+      "status": "源码与实测一致"
+    },
+    {
+      "id": 10,
+      "fact": "Python 服务（8001，183 行）：/health、/dominant-color、/recommend；主色调：Pillow 缩到 64×64、量化 6 色、跳过纯白/纯黑、取占比最高颜色返回 hex；推荐打分：同类目 +40、描述二元组相似 ≤30、价格接近 ≤20、热度 ≤10、常逛分类 +12、浏览过 +6，理由最多 3 个（同类目/描述相似/价格相近/你常逛的分类/你浏览过/编辑精选）",
+      "sources": [
+        {"source": "py-service/service.py", "locator": "dominant_color() / recommend()", "evidence": "small = im.convert(\"RGB\").resize((64, 64)); q = small.quantize(colors=6, ...); 跳过 r,g,b>245 或 <12；score += 40 同类目；min(sim,1.0)*30；diff<1.0 → (1-diff)*20；views*10/500；category in viewed_cats +12；id in viewed_ids +6；reason 取前 3"}
+      ],
+      "kind": "direct",
+      "status": "源码实现"
+    },
+    {
+      "id": 11,
+      "fact": "Node 与其它服务协作细节：发布/seed 调 Python /dominant-color（超时 2500ms/1500ms）；详情页 /similar 调 Python /recommend，失败回退 SQL（source: sql-fallback）；/api/asm/verify 用 spawnSync 调 verify.exe；/api/dashboard/overview 调 Java /stats/overview（超时 2500ms）；上传限制 fileSize 5MB、files 6",
+      "sources": [
+        {"source": "backend/src/routes/products.js", "locator": "第 18、45、213-229 行", "evidence": "limits: { fileSize: 5 * 1024 * 1024, files: 6 }；fetch(`${PY_URL}/dominant-color?...`, timeout 2500)；catch → res.json({ source: 'sql-fallback', list })"},
+        {"source": "backend/src/routes/system.js", "locator": "第 39-75 行", "evidence": "spawnSync(ASM_EXE, [String(cents)], ...)；fetch(`${JAVA_URL}/stats/overview`, timeout 2500)"},
+        {"source": "backend/src/routes/system.js", "locator": "/api/services/status", "evidence": "{\"node\":\"online\",\"python\":\"online\",\"java\":\"online\",\"asm\":\"ready\"}"}
+      ],
+      "kind": "direct",
+      "status": "源码与接口实测一致"
+    },
+    {
+      "id": 12,
+      "fact": "代码规模：前端 1708 行（16 文件）、Node 后端 782 行（10 文件）、Python 183 行、Java 192 行、汇编 83 行（2 文件）；合计约 2948 行；Git 跟踪 75 个文件",
+      "sources": [
+        {"source": "行数统计命令", "locator": "frontend/src, backend/src, py-service, java-service/src, asm", "evidence": "frontend/src: files=16 lines=1708；backend/src: files=10 lines=782；py-service: files=1 lines=183；java-service/src: files=1 lines=192；asm: files=2 lines=83"},
+        {"source": "git ls-files", "locator": "仓库根目录", "evidence": "75"}
+      ],
+      "kind": "calculated",
+      "status": "行数精确统计，合计 1708+782+183+192+83=2948",
+      "derivation": "1708+782+183+192+83=2948"
+    },
+    {
+      "id": 13,
+      "fact": "REST 路由 22 个：auth 4、products 9、favorites 1、orders 3、system 5；JWT 有效期 7 天；前端 7 个页面路由：/、/market、/product/:id、/publish、/login、/me、/dashboard；端口：前端 4173（开发 5173）、Node 3000、Python 8001、Java 8002",
+      "sources": [
+        {"source": "backend/src/routes/*.js 路由统计", "locator": "router.get/post/put/patch/delete", "evidence": "auth.js: 4；favorites.js: 1；orders.js: 3；products.js: 9；system.js: 5"},
+        {"source": "backend/src/routes/auth.js", "locator": "第 20 行", "evidence": "jwt.sign({ id: u.id, username: u.username }, JWT_SECRET, { expiresIn: '7d' })"},
+        {"source": "frontend/src/router/index.js / vite.config.js", "locator": "路由表与 server.proxy", "evidence": "7 个页面路由；/api 与 /uploads 代理到 http://127.0.0.1:3000；preview 端口 4173"},
+        {"source": "README.md", "locator": "系统架构图", "evidence": "前端 4173/5173、Node 3000、Python 8001、Java 8002"}
+      ],
+      "kind": "direct",
+      "status": "代码与运行端口一致"
+    },
+    {
+      "id": 14,
+      "fact": "SQLite 9 张表：users、categories、products、product_images、favorites、messages、orders、browse_logs、verify_logs；products.status 默认 on_sale；orders.status 默认 pending；verify_logs 字段 id/price/code/created_at；favorites 主键 (user_id, product_id)",
+      "sources": [
+        {"source": "backend/src/db.js", "locator": "第 13-96 行", "evidence": "CREATE TABLE users/categories/products/product_images/favorites/messages/orders/browse_logs/verify_logs；products: id,user_id,category_id,title,description,price,original_price,cond,location,theme_color,status DEFAULT 'on_sale',views,created_at；verify_logs: id,price,code,created_at"}
+      ],
+      "kind": "direct",
+      "status": "源码实现"
+    },
+    {
+      "id": 15,
+      "fact": "仓库工程化：.gitignore 排除 node_modules、SQLite 库文件、日志、dist、java out、verify.exe、上传文件（保留 seed）；start-all.ps1 / stop-all.ps1 一键启停；seed.js 重建演示数据；README 含架构图、5 页截图、接口表",
+      "sources": [
+        {"source": ".gitignore / start-all.ps1 / stop-all.ps1", "locator": "仓库根目录", "evidence": "node_modules/、frontend/dist/、java-service/out/、asm/verify.exe、*.log、backend/data/*.db、backend/uploads/*（!seed/）；start-all.ps1 依次启动 py、java、node、web"},
+        {"source": "README.md", "locator": "截图与接口速览", "evidence": "README 截图 6 张、接口速览表、快速开始步骤"}
+      ],
+      "kind": "direct",
+      "status": "仓库文件"
+    },
+    {
+      "id": 16,
+      "fact": "截图与配图来源：docs/images/01-home.jpg～08-github.jpg 为本项目 127.0.0.1:4173 运行态与 GitHub 仓库页实截；frontend/src/assets/banners/banner-1/2/3.jpg 与 backend/uploads/seed/ 17 张商品图由 image_gen 工具生成；logo.png 由 frontend/public/favicon.svg 渲染",
+      "sources": [
+        {"source": "docs/images/", "locator": "01-home ~ 08-github", "evidence": "Edge 无头浏览器访问 http://127.0.0.1:4173 各页面截图；08-github 为 https://github.com/whl9696321/shiguang-market 截图"}
+      ],
+      "kind": "direct",
+      "status": "本次制作时截取"
+    }
+  ],
+  "gaps": [
+    "未做真实用户测试与性能压测，无法给出并发或响应时间指标。",
+    "项目为课程设计演示，未接入支付与实名认证。"
+  ]
+}

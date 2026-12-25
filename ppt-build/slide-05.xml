@@ -1,0 +1,87 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="56" topLeftY="24" width="400" height="20">
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" letterSpacing="1"><p>03　前端实现</p></content>
+    </shape>
+    <shape type="text" topLeftX="56" topLeftY="46" width="790" height="42">
+      <content textType="body" fontSize="28" bold="true" color="rgba(28,40,34,1)"><p>一个商品详情页，同时调用 Python 取色、推荐和汇编校验</p></content>
+    </shape>
+    <line startX="56" startY="94" endX="904" endY="94">
+      <border color="rgb(216,224,218)" width="1"/>
+    </line>
+    <img src="Nf4ObT9jSobN7nxVOAncO8TN6Pb" topLeftX="878" topLeftY="30" width="26" height="26"/>
+    <!-- citation: [16] -->
+    <img src="@./docs/images/03-detail.jpg" topLeftX="56" topLeftY="108" width="254" height="368">
+      <crop type="rect" presetHandlers="8"/>
+    </img>
+    <!-- citation: [8][10][11] -->
+    <shape type="ellipse" topLeftX="332" topLeftY="112" width="26" height="26">
+      <fill>
+        <fillColor color="rgb(31,107,74)"/>
+      </fill>
+      <content textType="body" fontSize="14" bold="true" color="rgba(255,255,255,1)" textAlign="center" verticalAlign="middle"><p>1</p></content>
+    </shape>
+    <shape type="text" topLeftX="370" topLeftY="110" width="500" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(28,40,34,1)"><p>主色调色卡</p></content>
+    </shape>
+    <shape type="text" topLeftX="370" topLeftY="138" width="530" height="48">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.55"><p>发布时 Node 调 Python /dominant-color，对封面图量化取色并写回 theme_color；这件 iPad 的色卡是 #B79773。</p></content>
+    </shape>
+    <shape type="ellipse" topLeftX="332" topLeftY="200" width="26" height="26">
+      <fill>
+        <fillColor color="rgb(31,107,74)"/>
+      </fill>
+      <content textType="body" fontSize="14" bold="true" color="rgba(255,255,255,1)" textAlign="center" verticalAlign="middle"><p>2</p></content>
+    </shape>
+    <shape type="text" topLeftX="370" topLeftY="198" width="500" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(28,40,34,1)"><p>猜你喜欢</p></content>
+    </shape>
+    <shape type="text" topLeftX="370" topLeftY="226" width="530" height="48">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.55"><p>调 Python /recommend，按同类目、描述相似、价格接近、浏览行为打分；每张卡片都标出推荐理由，如「同类目」「编辑精选」。</p></content>
+    </shape>
+    <shape type="ellipse" topLeftX="332" topLeftY="288" width="26" height="26">
+      <fill>
+        <fillColor color="rgb(201,123,30)"/>
+      </fill>
+      <content textType="body" fontSize="14" bold="true" color="rgba(255,255,255,1)" textAlign="center" verticalAlign="middle"><p>3</p></content>
+    </shape>
+    <shape type="text" topLeftX="370" topLeftY="286" width="500" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(28,40,34,1)"><p>价格校验码</p></content>
+    </shape>
+    <shape type="text" topLeftX="370" topLeftY="314" width="530" height="48">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.55"><p>点「生成校验码」→ Node spawn verify.exe → x86-64 汇编做 fmix32 混合 → 199 元得到 SG-7869。</p></content>
+    </shape>
+    <shape type="ellipse" topLeftX="332" topLeftY="376" width="26" height="26">
+      <fill>
+        <fillColor color="rgb(31,107,74)"/>
+      </fill>
+      <content textType="body" fontSize="14" bold="true" color="rgba(255,255,255,1)" textAlign="center" verticalAlign="middle"><p>4</p></content>
+    </shape>
+    <shape type="text" topLeftX="370" topLeftY="374" width="500" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(28,40,34,1)"><p>收藏 · 留言 · 下单</p></content>
+    </shape>
+    <shape type="text" topLeftX="370" topLeftY="402" width="530" height="48">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.55"><p>收藏同步到个人中心；留言最多 300 字；下单后商品转为「已预订」，卖家在个人中心确认完成或取消。</p></content>
+    </shape>
+    <line startX="56" startY="488" endX="904" endY="488">
+      <border color="rgb(228,233,229)" width="1"/>
+    </line>
+    <shape type="text" topLeftX="852" topLeftY="504" width="52" height="18">
+      <content textType="body" fontSize="12" color="rgba(138,150,142,1)" textAlign="right"><p>05</p></content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <p>这一页是项目最集中的一个页面：商品详情页，一屏同时串起了 Python 和 x86-64 汇编。</p>
+      <p>第一，主图下方显示的主色调色卡，是发布时 Python 用 Pillow 量化取色算出来并写进数据库的，这里 iPad 的主色是 #B79773。</p>
+      <p>第二，页面底部的猜你喜欢由 Python 推荐接口打分排序，每张卡片会写明推荐理由。</p>
+      <p>第三，点生成校验码，Node 会调用汇编程序 verify.exe，199 元算出 SG-7869。</p>
+      <p>第四，收藏、留言和下单都在这一页完成，下单后商品状态变成已预订。</p>
+    </content>
+  </note>
+</slide>

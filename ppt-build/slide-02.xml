@@ -1,0 +1,71 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="56" topLeftY="24" width="400" height="20">
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" letterSpacing="1"><p>01　项目背景</p></content>
+    </shape>
+    <shape type="text" topLeftX="56" topLeftY="46" width="790" height="42">
+      <content textType="body" fontSize="28" bold="true" color="rgba(28,40,34,1)"><p>毕业季闲置带不走，校园里缺一个可信的流转平台</p></content>
+    </shape>
+    <line startX="56" startY="94" endX="904" endY="94">
+      <border color="rgb(216,224,218)" width="1"/>
+    </line>
+    <img src="Nf4ObT9jSobN7nxVOAncO8TN6Pb" topLeftX="878" topLeftY="30" width="26" height="26"/>
+    <shape type="text" topLeftX="56" topLeftY="112" width="440" height="366">
+      <content textType="body" fontSize="15" color="rgba(28,40,34,1)" lineSpacing="multiple:1.75">
+        <p>每年毕业季，宿舍楼下都会堆起带不走的闲置：教材、台灯、自行车、小家电。学生之间的转让大多发生在微信群和表白墙，信息很快被刷走。</p>
+        <p><span bold="true" color="rgba(31,107,74,1)">信息散</span>　商品靠聊天记录翻找，没有分类、搜索和价格排序</p>
+        <p><span bold="true" color="rgba(31,107,74,1)">信任弱</span>　不知道卖家靠不靠谱，也没有成交记录可参考</p>
+        <p><span bold="true" color="rgba(31,107,74,1)">价格盲</span>　同款卖多少钱、成色值多少，全凭感觉</p>
+        <p><span bold="true" color="rgba(201,123,30,1)">项目目标</span>　把「发布 → 浏览 → 留言 → 下单 → 成交」做成一个真正跑得通的线上闭环，让五种技术各做一件擅长的事。</p>
+      </content>
+    </shape>
+    <!-- citation: [16] -->
+    <img src="@./frontend/src/assets/banners/banner-3.jpg" topLeftX="520" topLeftY="112" width="384" height="160">
+      <crop type="rect" presetHandlers="8"/>
+    </img>
+    <!-- citation: [2] -->
+    <shape type="text" topLeftX="520" topLeftY="296" width="120" height="40">
+      <content textType="body" fontSize="30" bold="true" fontFamily="Georgia" color="rgba(31,107,74,1)"><p>14</p></content>
+    </shape>
+    <shape type="text" topLeftX="520" topLeftY="338" width="120" height="20">
+      <content textType="body" fontSize="13" color="rgba(92,107,99,1)"><p>件种子商品</p></content>
+    </shape>
+    <shape type="text" topLeftX="652" topLeftY="296" width="120" height="40">
+      <content textType="body" fontSize="30" bold="true" fontFamily="Georgia" color="rgba(31,107,74,1)"><p>8</p></content>
+    </shape>
+    <shape type="text" topLeftX="652" topLeftY="338" width="120" height="20">
+      <content textType="body" fontSize="13" color="rgba(92,107,99,1)"><p>个商品分类</p></content>
+    </shape>
+    <shape type="text" topLeftX="784" topLeftY="296" width="120" height="40">
+      <content textType="body" fontSize="30" bold="true" fontFamily="Georgia" color="rgba(31,107,74,1)"><p>17</p></content>
+    </shape>
+    <shape type="text" topLeftX="784" topLeftY="338" width="120" height="20">
+      <content textType="body" fontSize="13" color="rgba(92,107,99,1)"><p>张商品实拍图</p></content>
+    </shape>
+    <!-- citation: [2] -->
+    <shape type="text" topLeftX="520" topLeftY="390" width="384" height="76">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.65">
+        <p>以上数据来自项目内置的 seed.js 种子脚本：首次启动自动建库，重建一次演示数据约 10 秒；体验账号 demo / 123456。</p>
+      </content>
+    </shape>
+    <line startX="56" startY="488" endX="904" endY="488">
+      <border color="rgb(228,233,229)" width="1"/>
+    </line>
+    <shape type="text" topLeftX="852" topLeftY="504" width="52" height="18">
+      <content textType="body" fontSize="12" color="rgba(138,150,142,1)" textAlign="right"><p>02</p></content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <p>先看项目要解决的问题。每年毕业季，同学们都有大量带不走的闲置，但转让信息散落在微信群和表白墙，很快被刷走。</p>
+      <p>我们把它归结为三件事：信息散、信任弱、价格盲。</p>
+      <p>所以项目目标很明确：把发布、浏览、留言、下单、成交做成一个线上闭环，同时让 Vue、Node、Python、Java 和 x86-64 汇编这五种技术各自承担一件具体的事。</p>
+      <p>右侧图片和数据都来自项目里的种子脚本，一会儿演示时可以直接用 demo 账号登录。</p>
+    </content>
+  </note>
+</slide>

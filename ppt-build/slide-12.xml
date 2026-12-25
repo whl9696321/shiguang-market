@@ -1,0 +1,82 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="56" topLeftY="24" width="400" height="20">
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" letterSpacing="1"><p>06　现代汇编</p></content>
+    </shape>
+    <shape type="text" topLeftX="56" topLeftY="46" width="790" height="42">
+      <content textType="body" fontSize="28" bold="true" color="rgba(28,40,34,1)"><p>x86-64 原生汇编：给价格生成校验码，不用 8086 模拟器</p></content>
+    </shape>
+    <line startX="56" startY="94" endX="904" endY="94">
+      <border color="rgb(216,224,218)" width="1"/>
+    </line>
+    <img src="Nf4ObT9jSobN7nxVOAncO8TN6Pb" topLeftX="878" topLeftY="30" width="26" height="26"/>
+    <!-- citation: [9] -->
+    <shape type="round-rect" topLeftX="56" topLeftY="108" width="488" height="368" presetHandlers="10">
+      <fill>
+        <fillColor color="rgb(24,34,29)"/>
+      </fill>
+      <content textType="body" fontSize="14" fontFamily="Consolas" color="rgba(232,240,235,1)" lineSpacing="multiple:1.5" wrap="false" textAlign="left" verticalAlign="top" paddingLeft="20" paddingRight="12" paddingTop="14">
+        <p># uint32_t verify_code(uint32_t cents)</p>
+        <p>verify_code:</p>
+        <p>    mov     eax, ecx</p>
+        <p>    imul    eax, eax, 0x9E3779B1</p>
+        <p>    mov     edx, eax</p>
+        <p>    shr     edx, 13</p>
+        <p>    xor     eax, edx</p>
+        <p>    imul    eax, eax, 0x85EBCA6B</p>
+        <p>    mov     edx, eax</p>
+        <p>    shr     edx, 16</p>
+        <p>    xor     eax, edx</p>
+        <p>    imul    eax, eax, 0xC2B2AE35</p>
+        <p>    mov     edx, eax</p>
+        <p>    shr     edx, 15</p>
+        <p>    xor     eax, edx</p>
+        <p>    ret</p>
+      </content>
+    </shape>
+    <!-- citation: [9] -->
+    <shape type="text" topLeftX="568" topLeftY="108" width="336" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(31,107,74,1)"><p>现代汇编，不是 8086</p></content>
+    </shape>
+    <shape type="text" topLeftX="568" topLeftY="138" width="336" height="204">
+      <content textType="body" fontSize="14" color="rgba(28,40,34,1)" lineSpacing="multiple:1.6">
+        <p>· GNU as 的 Intel 语法，编译成 64 位原生 PE，不用 DOSBox</p>
+        <p>· Windows x64 调用约定：第 1 个参数在 ecx，返回值在 eax</p>
+        <p>· 黄金分割常数打散，再做 MurmurHash3 fmix32 三轮混合</p>
+        <p>· 同文件导出 credit_score，按 100 + 完成×5 − 取消×3 + 在架×1</p>
+        <p>· 构建：gcc -O2 main.c verify.s -o verify.exe</p>
+      </content>
+    </shape>
+    <!-- citation: [8][11] -->
+    <shape type="round-rect" topLeftX="568" topLeftY="350" width="336" height="120" presetHandlers="10">
+      <fill>
+        <fillColor color="rgb(236,243,238)"/>
+      </fill>
+      <content textType="body" fontSize="14" fontFamily="Consolas" color="rgba(28,40,34,1)" lineSpacing="multiple:1.55" paddingLeft="14" paddingRight="10" paddingTop="10">
+        <p>verify.exe 19900 → SG-7869</p>
+        <p>verify.exe 135000 → SG-5065</p>
+        <p>verify.exe --credit 3 1 5 → 117</p>
+        <p>GET /api/asm/verify?price=199</p>
+      </content>
+    </shape>
+    <line startX="56" startY="488" endX="904" endY="488">
+      <border color="rgb(228,233,229)" width="1"/>
+    </line>
+    <shape type="text" topLeftX="852" topLeftY="504" width="52" height="18">
+      <content textType="body" fontSize="12" color="rgba(138,150,142,1)" textAlign="right"><p>12</p></content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <p>这一页是汇编模块，也是我们特意强调的：不用 8086，也不用 DOSBox，写的是现代 x86-64 原生汇编。</p>
+      <p>左边是 verify.s 的核心片段。函数 verify_code 接收一个以分为单位的价格，参数按 Windows x64 调用约定放在 ecx 里。先用黄金分割常数做一次乘法打散，再做 MurmurHash3 的 fmix32：右移、异或、乘常数，一共三轮，最后返回 eax。</p>
+      <p>它用 gcc 和 main.c 一起链接成 64 位可执行文件 verify.exe，Node 用 spawn 调用它。199 元算出来是 SG-7869，135000 分算出来是 SG-5065。</p>
+      <p>同一个文件还导出了 credit_score，传入 3、1、5 得到 117，和 Java 信用榜的公式完全一致。</p>
+    </content>
+  </note>
+</slide>

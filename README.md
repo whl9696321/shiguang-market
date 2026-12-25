@@ -61,7 +61,7 @@
 2. **猜你喜欢**：详情页请求 Node `/api/products/:id/similar` → Node 调 Python `/recommend`（同类目 + 标题相似 + 价格接近 + 浏览行为打分）→ 返回带推荐理由的卡片；Python 不可用时 Node 用 SQL 兜底。
 3. **价格校验码**：详情页点击「生成校验码」→ Node `spawn` 调用 `asm/verify.exe <分>` → 汇编函数 `verify_code` 用 x86-64 指令跑 MurmurHash3 fmix32 混合 → 返回 `SG-xxxx`，用于核对价格未被篡改。
 4. **数据看板**：前端 `/dashboard` → Node `/api/dashboard/overview` → 调 Java `/stats/overview`（sqlite-jdbc 直接读库，算总量、成交率、分类分布、信用榜）→ Node 合并本地统计后返回给前端 ECharts 渲染。
-5. **卖家信用分**：Java 服务向 `asm/verify.exe --credit <完成> <取消> <在架>` 取分值（`100 + 完成×5 − 取消×3 + 在架×1`，限幅 0–150），用于看板信用榜；Node 下单/取消接口内也直接调用同一汇编程序。
+5. **卖家信用分**：`asm/verify.s` 的 `credit_score(completed, cancelled, listed)` 实现「`100 + 完成×5 − 取消×3 + 在架×1`，限幅 0–150」，可用 `verify.exe --credit 3 1 5` 单独调用得到 `117`；Java 统计服务在 `/stats/overview` 里按同一口径对 SQL 聚合结果算出信用榜（周阿澈 114、林小满 110、余小鱼 102）。
 
 ## 截图
 
@@ -157,7 +157,7 @@ powershell -ExecutionPolicy Bypass -File .\start-all.ps1
 | `verify_code(uint32_t cents)` | `x *= 0x9E3779B1`，再做 MurmurHash3 `fmix32` 三轮异或移位乘法，返回 `SG-<raw % 10000>` | `verify.exe 19900` → `SG-7869` |
 | `credit_score(completed, cancelled, listed)` | `100 + completed*5 - cancelled*3 + listed*1`，限幅 `[0,150]` | `verify.exe --credit 3 1 5` → `117` |
 
-构建：`asm/build.ps1` 调用 `gcc -O2 main.c verify.s -o verify.exe` 生成 64 位原生可执行文件；Node 后端通过 `child_process.execFile` 调用它。
+构建：`asm/build.ps1` 调用 `gcc -O2 main.c verify.s -o verify.exe` 生成 64 位原生可执行文件；Node 后端在 `GET /api/asm/verify?price=` 中通过 `child_process.spawnSync` 调用它。Java 服务的信用榜与汇编 `credit_score` 使用同一套计分口径，但由 SQL 聚合后在 Java 内计算（不依赖外部进程）。
 
 ## 作者与仓库
 

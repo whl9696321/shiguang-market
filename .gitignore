@@ -17,3 +17,5 @@ backend/uploads/*
 .run/
 .DS_Store
 Thumbs.db
+# PPT build QA renders
+ppt-build/qa/

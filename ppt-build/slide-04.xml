@@ -1,0 +1,57 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="56" topLeftY="24" width="400" height="20">
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" letterSpacing="1"><p>03　前端实现</p></content>
+    </shape>
+    <shape type="text" topLeftX="56" topLeftY="46" width="790" height="42">
+      <content textType="body" fontSize="28" bold="true" color="rgba(28,40,34,1)"><p>7 个页面走完「看、聊、买、卖、管」完整路径</p></content>
+    </shape>
+    <line startX="56" startY="94" endX="904" endY="94">
+      <border color="rgb(216,224,218)" width="1"/>
+    </line>
+    <img src="Nf4ObT9jSobN7nxVOAncO8TN6Pb" topLeftX="878" topLeftY="30" width="26" height="26"/>
+    <!-- citation: [16] -->
+    <img src="@./docs/images/01-home.jpg" topLeftX="56" topLeftY="108" width="238" height="372">
+      <crop type="rect" presetHandlers="8"/>
+    </img>
+    <img src="@./docs/images/02-market.jpg" topLeftX="306" topLeftY="108" width="262" height="372">
+      <crop type="rect" presetHandlers="8"/>
+    </img>
+    <!-- citation: [13] -->
+    <shape type="text" topLeftX="586" topLeftY="106" width="318" height="376">
+      <content textType="body" fontSize="14" color="rgba(28,40,34,1)" lineSpacing="multiple:1.55">
+        <p><span bold="true" color="rgba(31,107,74,1)" fontSize="16">7 个页面路由</span></p>
+        <p><span bold="true">/</span>　首页：轮播、分类、热门好物、最新上架</p>
+        <p><span bold="true">/market</span>　逛市场：关键词、分类、价格排序、分页</p>
+        <p><span bold="true">/product/:id</span>　详情：多图、留言、推荐、校验码</p>
+        <p><span bold="true">/publish</span>　发布闲置：最多 6 张图（需登录）</p>
+        <p><span bold="true">/login</span>　登录 / 注册：演示账号一键填入</p>
+        <p><span bold="true">/me</span>　个人中心：发布、买到、卖出、收藏</p>
+        <p><span bold="true">/dashboard</span>　数据看板：指标卡、图表、信用榜</p>
+        <p><span bold="true" color="rgba(31,107,74,1)" fontSize="16">工程要点</span></p>
+        <p>· 路由守卫拦截未登录访问 /publish、/me</p>
+        <p>· Pinia 管登录态，Axios 统一注入 Bearer Token，401 自动清空</p>
+        <p>· Vite 把 /api、/uploads 代理到 3000 端口，前后端独立部署</p>
+      </content>
+    </shape>
+    <line startX="56" startY="488" endX="904" endY="488">
+      <border color="rgb(228,233,229)" width="1"/>
+    </line>
+    <shape type="text" topLeftX="852" topLeftY="504" width="52" height="18">
+      <content textType="body" fontSize="12" color="rgba(138,150,142,1)" textAlign="right"><p>04</p></content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <p>前端是一个独立的 Vue 3 单页应用，一共 7 个页面。</p>
+      <p>左边两张图是实际运行时的首页和逛市场页面：首页有轮播、分类入口和热门商品，逛市场支持关键词、分类和价格排序。</p>
+      <p>右侧是全部路由。需要登录的只有发布闲置和个人中心，由路由守卫拦截；登录态存在 Pinia 里，所有请求由 Axios 拦截器统一带上 JWT。</p>
+      <p>开发时用 Vite 代理解决跨域，所以前端可以单独部署，只认 /api 这一个入口。</p>
+    </content>
+  </note>
+</slide>

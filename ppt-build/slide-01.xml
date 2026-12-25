@@ -1,0 +1,53 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(20,34,26)"/>
+    </fill>
+  </style>
+  <data>
+    <!-- citation: [16] -->
+    <img src="@./frontend/src/assets/banners/banner-1.jpg" topLeftX="0" topLeftY="0" width="960" height="540"/>
+    <shape type="rect" topLeftX="0" topLeftY="0" width="960" height="540">
+      <fill>
+        <fillColor color="linear-gradient(90deg, rgba(13,27,20,0.93) 0%, rgba(13,27,20,0.74) 50%, rgba(13,27,20,0.20) 100%)"/>
+      </fill>
+    </shape>
+    <img src="Nf4ObT9jSobN7nxVOAncO8TN6Pb" topLeftX="64" topLeftY="54" width="46" height="46"/>
+    <shape type="text" topLeftX="120" topLeftY="56" width="420" height="24">
+      <content textType="body" fontSize="15" bold="true" color="rgba(255,255,255,0.96)"><p>拾光集市 · SHIGUANG MARKET</p></content>
+    </shape>
+    <shape type="text" topLeftX="120" topLeftY="80" width="300" height="20">
+      <content textType="body" fontSize="12" color="rgba(255,255,255,0.72)" letterSpacing="1"><p>校园二手闲置交易平台</p></content>
+    </shape>
+    <!-- citation: [1] -->
+    <shape type="text" topLeftX="64" topLeftY="168" width="640" height="78">
+      <content textType="title" fontSize="50" bold="true" color="rgba(255,255,255,1)" wrap="false"><p>拾光集市</p></content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="250" width="700" height="40">
+      <content textType="body" fontSize="24" color="rgba(255,255,255,0.94)"><p>校园二手闲置交易平台 · 中型全栈项目汇报</p></content>
+    </shape>
+    <line startX="66" startY="308" endX="126" endY="308">
+      <border color="rgb(191,240,200)" width="3"/>
+    </line>
+    <!-- citation: [1][12][13] -->
+    <shape type="text" topLeftX="64" topLeftY="322" width="720" height="60">
+      <content textType="body" fontSize="15" color="rgba(236,246,239,0.92)" lineSpacing="multiple:1.6">
+        <p>Vue 3 · Node.js / Express · SQLite · Python · Java · x86-64 汇编</p>
+        <p>7 个页面 · 9 张表 · 22 个接口 · 5 个服务进程</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="64" topLeftY="478" width="420" height="22">
+      <content textType="body" fontSize="13" color="rgba(255,255,255,0.78)"><p>软件专业 · 课程设计 · 2026 年 12 月</p></content>
+    </shape>
+    <shape type="text" topLeftX="540" topLeftY="478" width="356" height="22">
+      <content textType="body" fontSize="13" color="rgba(255,255,255,0.78)" textAlign="right"><p>github.com/whl9696321/shiguang-market</p></content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <p>各位老师好，我汇报的项目是「拾光集市」，一个校园二手闲置交易平台。</p>
+      <p>它由 Vue 3 前端、Node.js 主后端、Python 辅助服务、Java 统计服务和一段 x86-64 原生汇编程序组成，代码已经推送到 GitHub 公开仓库。</p>
+      <p>接下来我会先讲项目背景和整体架构，再依次介绍前端、数据表与接口、Python 取色与推荐、Java 统计、汇编校验模块，最后是工程化和总结。</p>
+    </content>
+  </note>
+</slide>

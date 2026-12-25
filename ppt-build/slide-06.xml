@@ -1,0 +1,93 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="56" topLeftY="24" width="400" height="20">
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" letterSpacing="1"><p>03　前端实现</p></content>
+    </shape>
+    <shape type="text" topLeftX="56" topLeftY="46" width="790" height="42">
+      <content textType="body" fontSize="28" bold="true" color="rgba(28,40,34,1)"><p>发布闲置：一次表单，四步自动化</p></content>
+    </shape>
+    <line startX="56" startY="94" endX="904" endY="94">
+      <border color="rgb(216,224,218)" width="1"/>
+    </line>
+    <img src="Nf4ObT9jSobN7nxVOAncO8TN6Pb" topLeftX="878" topLeftY="30" width="26" height="26"/>
+    <!-- citation: [11] -->
+    <shape type="ellipse" topLeftX="56" topLeftY="114" width="24" height="24">
+      <fill>
+        <fillColor color="rgb(236,243,238)"/>
+      </fill>
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" textAlign="center" verticalAlign="middle"><p>1</p></content>
+    </shape>
+    <shape type="text" topLeftX="92" topLeftY="112" width="380" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(28,40,34,1)"><p>选图上传</p></content>
+    </shape>
+    <shape type="text" topLeftX="92" topLeftY="140" width="400" height="46">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.55"><p>最多 6 张、单张不超过 5MB，multer 存进 backend/uploads/，第一张作为封面。</p></content>
+    </shape>
+    <shape type="ellipse" topLeftX="56" topLeftY="196" width="24" height="24">
+      <fill>
+        <fillColor color="rgb(236,243,238)"/>
+      </fill>
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" textAlign="center" verticalAlign="middle"><p>2</p></content>
+    </shape>
+    <shape type="text" topLeftX="92" topLeftY="194" width="380" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(28,40,34,1)"><p>写入商品</p></content>
+    </shape>
+    <shape type="text" topLeftX="92" topLeftY="222" width="400" height="46">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.55"><p>Express 写入 products 与 product_images 两张表，状态默认为「在售」。</p></content>
+    </shape>
+    <shape type="ellipse" topLeftX="56" topLeftY="278" width="24" height="24">
+      <fill>
+        <fillColor color="rgb(236,243,238)"/>
+      </fill>
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" textAlign="center" verticalAlign="middle"><p>3</p></content>
+    </shape>
+    <shape type="text" topLeftX="92" topLeftY="276" width="380" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(28,40,34,1)"><p>自动取色</p></content>
+    </shape>
+    <shape type="text" topLeftX="92" topLeftY="304" width="400" height="46">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.55"><p>Node 请求 Python /dominant-color，对封面图量化取色，超时 2.5 秒。</p></content>
+    </shape>
+    <shape type="ellipse" topLeftX="56" topLeftY="360" width="24" height="24">
+      <fill>
+        <fillColor color="rgb(236,243,238)"/>
+      </fill>
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" textAlign="center" verticalAlign="middle"><p>4</p></content>
+    </shape>
+    <shape type="text" topLeftX="92" topLeftY="358" width="380" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(28,40,34,1)"><p>回填展示</p></content>
+    </shape>
+    <shape type="text" topLeftX="92" topLeftY="386" width="400" height="46">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.55"><p>主色写入 theme_color，详情页显示色卡；Python 不可用时用兜底色，不阻塞发布。</p></content>
+    </shape>
+    <!-- citation: [2] -->
+    <shape type="text" topLeftX="56" topLeftY="444" width="420" height="40">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.55"><p>演示数据：seed.js 一次生成 8 个分类、4 个账号、14 件商品和 17 张商品图。</p></content>
+    </shape>
+    <!-- citation: [16] -->
+    <img src="@./docs/images/05-publish.jpg" topLeftX="512" topLeftY="118" width="388" height="310">
+      <crop type="rect" presetHandlers="8"/>
+    </img>
+    <shape type="text" topLeftX="512" topLeftY="436" width="388" height="40">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.55"><p>发布页实截：左侧填表单传图，右侧实时预览；未登录会被路由守卫拦下。</p></content>
+    </shape>
+    <line startX="56" startY="488" endX="904" endY="488">
+      <border color="rgb(228,233,229)" width="1"/>
+    </line>
+    <shape type="text" topLeftX="852" topLeftY="504" width="52" height="18">
+      <content textType="body" fontSize="12" color="rgba(138,150,142,1)" textAlign="right"><p>06</p></content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <p>这是发布闲置页，也是冷启动时数据进入系统的入口。一次提交会触发四步自动化。</p>
+      <p>第一步，选图上传，最多 6 张、单张 5MB，由 multer 落盘；第二步，写入商品和图片两张表，状态是在售。</p>
+      <p>第三步，Node 自动调 Python 服务分析封面主色，第四步把主色写回商品记录，详情页就能直接显示色卡。</p>
+      <p>整个链路有超时和兜底色，Python 挂了也不会影响发布。右边是运行时的真实截图。</p>
+    </content>
+  </note>
+</slide>

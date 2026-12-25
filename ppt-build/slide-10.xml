@@ -1,0 +1,115 @@
+<slide>
+  <style>
+    <fill>
+      <fillColor color="rgb(255,255,255)"/>
+    </fill>
+  </style>
+  <data>
+    <shape type="text" topLeftX="56" topLeftY="24" width="400" height="20">
+      <content textType="body" fontSize="13" bold="true" color="rgba(31,107,74,1)" letterSpacing="1"><p>05　Python 服务</p></content>
+    </shape>
+    <shape type="text" topLeftX="56" topLeftY="46" width="790" height="42">
+      <content textType="body" fontSize="28" bold="true" color="rgba(28,40,34,1)"><p>Python 服务：给商品提取主色调，给买家算相似推荐</p></content>
+    </shape>
+    <line startX="56" startY="94" endX="904" endY="94">
+      <border color="rgb(216,224,218)" width="1"/>
+    </line>
+    <img src="Nf4ObT9jSobN7nxVOAncO8TN6Pb" topLeftX="878" topLeftY="30" width="26" height="26"/>
+    <!-- citation: [10] -->
+    <shape type="text" topLeftX="56" topLeftY="108" width="400" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(31,107,74,1)"><p>主色调提取　/dominant-color</p></content>
+    </shape>
+    <shape type="text" topLeftX="56" topLeftY="136" width="400" height="66">
+      <content textType="body" fontSize="14" color="rgba(28,40,34,1)" lineSpacing="multiple:1.6"><p>封面图 → Pillow 缩到 64×64 → 量化 6 色 → 跳过纯白与纯黑 → 取占比最高的颜色，返回 hex、RGB 与中文色名。</p></content>
+    </shape>
+    <!-- citation: [2][10] -->
+    <img src="@./backend/uploads/seed/p01-a.jpg" topLeftX="56" topLeftY="210" width="112" height="112">
+      <crop type="rect" presetHandlers="8"/>
+    </img>
+    <shape type="rect" topLeftX="56" topLeftY="332" width="16" height="16">
+      <fill>
+        <fillColor color="rgb(183,151,115)"/>
+      </fill>
+    </shape>
+    <shape type="text" topLeftX="78" topLeftY="329" width="100" height="22">
+      <content textType="body" fontSize="14" bold="true" color="rgba(28,40,34,1)"><p>#B79773</p></content>
+    </shape>
+    <shape type="text" topLeftX="56" topLeftY="356" width="118" height="20">
+      <content textType="body" fontSize="13" color="rgba(92,107,99,1)"><p>iPad 平板封面</p></content>
+    </shape>
+    <img src="@./backend/uploads/seed/p02-a.jpg" topLeftX="190" topLeftY="210" width="112" height="112">
+      <crop type="rect" presetHandlers="8"/>
+    </img>
+    <shape type="rect" topLeftX="190" topLeftY="332" width="16" height="16">
+      <fill>
+        <fillColor color="rgb(30,31,34)"/>
+      </fill>
+      <border color="rgb(200,206,202)" width="1"/>
+    </shape>
+    <shape type="text" topLeftX="212" topLeftY="329" width="100" height="22">
+      <content textType="body" fontSize="14" bold="true" color="rgba(28,40,34,1)"><p>#1E1F22</p></content>
+    </shape>
+    <shape type="text" topLeftX="190" topLeftY="356" width="118" height="20">
+      <content textType="body" fontSize="13" color="rgba(92,107,99,1)"><p>机械键盘封面</p></content>
+    </shape>
+    <img src="@./backend/uploads/seed/p04-a.jpg" topLeftX="324" topLeftY="210" width="112" height="112">
+      <crop type="rect" presetHandlers="8"/>
+    </img>
+    <shape type="rect" topLeftX="324" topLeftY="332" width="16" height="16">
+      <fill>
+        <fillColor color="rgb(112,92,73)"/>
+      </fill>
+    </shape>
+    <shape type="text" topLeftX="346" topLeftY="329" width="100" height="22">
+      <content textType="body" fontSize="14" bold="true" color="rgba(28,40,34,1)"><p>#705C49</p></content>
+    </shape>
+    <shape type="text" topLeftX="324" topLeftY="356" width="118" height="20">
+      <content textType="body" fontSize="13" color="rgba(92,107,99,1)"><p>护眼台灯封面</p></content>
+    </shape>
+    <!-- citation: [10] -->
+    <shape type="text" topLeftX="56" topLeftY="390" width="400" height="76">
+      <content textType="body" fontSize="14" color="rgba(92,107,99,1)" lineSpacing="multiple:1.6"><p>服务 183 行，基于标准库 ThreadingHTTPServer，只依赖 Pillow；以只读方式打开 SQLite，不写主库。</p></content>
+    </shape>
+    <!-- citation: [10] -->
+    <shape type="text" topLeftX="490" topLeftY="108" width="414" height="26">
+      <content textType="body" fontSize="16" bold="true" color="rgba(31,107,74,1)"><p>相似推荐　/recommend</p></content>
+    </shape>
+    <shape type="text" topLeftX="490" topLeftY="138" width="414" height="150">
+      <content textType="body" fontSize="14" color="rgba(28,40,34,1)" lineSpacing="multiple:1.65">
+        <p>同类目　+40</p>
+        <p>描述相似　标题与描述二元组重合度 × 30</p>
+        <p>价格接近　(1 − 价差 / 当前价) × 20</p>
+        <p>热度　浏览量 ÷ 500 × 10</p>
+        <p>你常逛的分类　+12　·　你浏览过　+6</p>
+      </content>
+    </shape>
+    <shape type="text" topLeftX="490" topLeftY="286" width="414" height="70">
+      <content textType="body" fontSize="14" color="rgba(28,40,34,1)" lineSpacing="multiple:1.6"><p>按总分排序取前 N 个，推荐理由取得分最高的三项，如「同类目」「描述相似」「价格相近」；兜底写「编辑精选」。</p></content>
+    </shape>
+    <!-- citation: [11] -->
+    <shape type="round-rect" topLeftX="490" topLeftY="360" width="414" height="104" presetHandlers="10">
+      <fill>
+        <fillColor color="rgb(236,243,238)"/>
+      </fill>
+      <content textType="body" fontSize="14" color="rgba(28,40,34,1)" lineSpacing="multiple:1.55" paddingLeft="14" paddingRight="14" paddingTop="10">
+        <p>调用方：详情页 GET /api/products/:id/similar</p>
+        <p>成功 → source: python-recommend</p>
+        <p>超时 4 秒或报错 → Node 回退 SQL，source: sql-fallback</p>
+      </content>
+    </shape>
+    <line startX="56" startY="488" endX="904" endY="488">
+      <border color="rgb(228,233,229)" width="1"/>
+    </line>
+    <shape type="text" topLeftX="852" topLeftY="504" width="52" height="18">
+      <content textType="body" fontSize="12" color="rgba(138,150,142,1)" textAlign="right"><p>10</p></content>
+    </shape>
+  </data>
+  <note>
+    <content textType="body">
+      <p>Python 服务是主后端之外的辅助服务，只做两件算法相关的事，一共 183 行。</p>
+      <p>第一件是取主色调：它把封面图缩到 64 乘 64，量化成 6 个颜色，跳过纯白和纯黑，取占比最高的那个作为商品主色。下面三个色卡就是种子商品实际算出来的结果。</p>
+      <p>第二件是相似推荐：按同类目、描述相似、价格接近、热度和用户行为五项加权打分，理由取前三项。</p>
+      <p>它只读数据库；如果它超时或者挂了，Node 会回退到 SQL 推荐，页面不会报错。</p>
+    </content>
+  </note>
+</slide>
