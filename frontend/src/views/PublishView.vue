@@ -47,6 +47,7 @@
             :auto-upload="false"
             :limit="6"
             accept="image/*"
+            :disabled="submitting"
             :on-exceed="onExceed"
             :on-change="onChange"
           >
@@ -59,8 +60,12 @@
         </el-form-item>
 
         <div class="submit-row">
-          <el-button type="primary" size="large" round :loading="submitting" @click="submit">发布宝贝</el-button>
-          <el-button size="large" round @click="reset">重置</el-button>
+          <el-button type="primary" size="large" round :loading="submitting" loading-text="发布中…" :disabled="submitting" @click="submit">发布宝贝</el-button>
+          <el-button size="large" round :disabled="submitting" @click="reset">重置</el-button>
+        </div>
+        <div v-if="submitting" class="upload-tip">
+          <el-icon><InfoFilled /></el-icon>
+          正在上传图片并发布，请稍候，不要重复点击…
         </div>
       </el-form>
 
@@ -89,6 +94,7 @@ const formRef = ref(null)
 const categories = ref([])
 const fileList = ref([])
 const submitting = ref(false)
+const MAX_IMG_SIZE = 5 * 1024 * 1024
 
 const form = reactive({
   title: '',
@@ -124,24 +130,28 @@ function onExceed() {
   ElMessage.warning('最多上传 6 张图片')
 }
 function onChange(file, list) {
-  const isImage = file.raw && file.raw.type.startsWith('image/')
-  if (!isImage) {
+  const raw = file.raw
+  const name = file.name || '未命名文件'
+  if (!raw) return
+  if (!raw.type || !raw.type.startsWith('image/')) {
     fileList.value = list.filter((f) => f.uid !== file.uid)
-    ElMessage.error('只能上传图片文件')
+    ElMessage.error(`「${name}」不是图片文件，只能上传图片`)
     return
   }
-  if (file.raw.size > 5 * 1024 * 1024) {
+  if (raw.size > MAX_IMG_SIZE) {
     fileList.value = list.filter((f) => f.uid !== file.uid)
-    ElMessage.error('单张图片不能超过 5MB')
+    ElMessage.error(`「${name}」大小 ${(raw.size / 1024 / 1024).toFixed(1)}MB，单张图片不能超过 5MB`)
   }
 }
 
 function reset() {
+  formRef.value?.clearValidate()
   formRef.value?.resetFields()
   fileList.value = []
 }
 
 async function submit() {
+  if (submitting.value) return
   try {
     await formRef.value.validate()
   } catch {
@@ -149,6 +159,11 @@ async function submit() {
   }
   if (!fileList.value.length) {
     ElMessage.warning('至少上传一张商品图片')
+    return
+  }
+  const tooBig = fileList.value.find((f) => f.raw && f.raw.size > MAX_IMG_SIZE)
+  if (tooBig) {
+    ElMessage.error(`「${tooBig.name}」超过 5MB，请更换后再提交`)
     return
   }
   const fd = new FormData()
@@ -165,7 +180,7 @@ async function submit() {
 
   submitting.value = true
   try {
-    const d = await http.post('/products', fd)
+    const d = await http.post('/products', fd, { timeout: 60000 })
     ElNotification({
       title: '发布成功 🎉',
       type: 'success',
@@ -174,6 +189,7 @@ async function submit() {
     })
     router.push(`/product/${d.id}`)
   } catch (e) {
+    // 失败保留表单内容与已选图片，便于修改后重新提交
     ElMessage.error(e.message)
   } finally {
     submitting.value = false

@@ -15,18 +15,75 @@ const ORDER_SELECT = `
   JOIN users us ON us.id = o.seller_id
 `;
 
+class HttpError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/* 解析路径/请求体里的整型主键，非法时抛 400 */
+function toIntId(value, label) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || !Number.isInteger(n) || n <= 0) {
+    throw new HttpError(400, `${label} 不合法`);
+  }
+  return n;
+}
+
+/* 下单事务：条件占位（on_sale → reserved），用 UPDATE 的 changes 防止并发超卖/重复下单 */
+const createOrderTx = db.transaction((productId, userId) => {
+  const p = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
+  if (!p) throw new HttpError(404, '商品不存在');
+  if (p.user_id === userId) throw new HttpError(400, '不能购买自己发布的商品');
+
+  const lock = db.prepare("UPDATE products SET status = 'reserved' WHERE id = ? AND status = 'on_sale'").run(productId);
+  if (lock.changes === 0) throw new HttpError(409, '手慢了，这件宝贝已经不在售了');
+
+  const info = db
+    .prepare('INSERT INTO orders (product_id, buyer_id, seller_id, price, status) VALUES (?, ?, ?, ?, ?)')
+    .run(productId, userId, p.user_id, p.price, 'pending');
+  return info.lastInsertRowid;
+});
+
+/* 确认收货 / 取消订单事务：订单与商品状态双重条件校验，避免状态不一致 */
+const decideOrderTx = db.transaction((orderId, userId, action) => {
+  const o = db.prepare('SELECT * FROM orders WHERE id = ?').get(orderId);
+  if (!o) throw new HttpError(404, '订单不存在');
+  if (o.buyer_id !== userId && o.seller_id !== userId) throw new HttpError(403, '无权操作该订单');
+  if (o.status !== 'pending') throw new HttpError(409, '订单已结束，不能再操作');
+  if (action === 'complete' && o.buyer_id !== userId) throw new HttpError(403, '只有买家可以确认收货');
+
+  const prod = db.prepare('SELECT * FROM products WHERE id = ?').get(o.product_id);
+  if (!prod) throw new HttpError(409, '关联商品不存在或已被删除');
+
+  const productTarget = action === 'complete' ? 'sold' : 'on_sale';
+  const lockP = db.prepare("UPDATE products SET status = ? WHERE id = ? AND status = 'reserved'").run(productTarget, o.product_id);
+  if (lockP.changes === 0) throw new HttpError(409, '商品状态已变更，请刷新后重试');
+
+  const orderTarget = action === 'complete' ? 'completed' : 'cancelled';
+  const lockO = db.prepare("UPDATE orders SET status = ?, updated_at = datetime('now','localtime') WHERE id = ? AND status = 'pending'")
+    .run(orderTarget, orderId);
+  if (lockO.changes === 0) throw new HttpError(409, '订单状态已变更，请刷新后重试');
+
+  return orderId;
+});
+
 /* 下单：创建订单并把商品置为 reserved（预留） */
 router.post('/', authRequired, (req, res) => {
-  const productId = Number(req.body?.product_id);
-  const p = db.prepare('SELECT * FROM products WHERE id = ?').get(productId);
-  if (!p) return res.status(404).json({ message: '商品不存在' });
-  if (p.user_id === req.user.id) return res.status(400).json({ message: '不能购买自己发布的商品' });
-  if (p.status !== 'on_sale') return res.status(409).json({ message: '手慢了，这件宝贝已经不在售了' });
-
-  const info = db.prepare('INSERT INTO orders (product_id, buyer_id, seller_id, price, status) VALUES (?, ?, ?, ?, ?)').run(productId, req.user.id, p.user_id, p.price, 'pending');
-  db.prepare("UPDATE products SET status = 'reserved' WHERE id = ?").run(productId);
-  const order = db.prepare(`${ORDER_SELECT} WHERE o.id = ?`).get(info.lastInsertRowid);
-  res.status(201).json({ order });
+  let productId;
+  try {
+    productId = toIntId(req.body?.product_id, 'product_id');
+  } catch (e) {
+    return res.status(e.status || 400).json({ message: e.message });
+  }
+  try {
+    const orderId = createOrderTx(productId, req.user.id);
+    const order = db.prepare(`${ORDER_SELECT} WHERE o.id = ?`).get(orderId);
+    res.status(201).json({ order });
+  } catch (e) {
+    res.status(e.status || 500).json({ message: e.message || '服务器内部错误' });
+  }
 });
 
 /* 我的订单：role=buyer（我买到的） / seller（我卖出的） */
@@ -39,24 +96,22 @@ router.get('/', authRequired, (req, res) => {
 
 /* 确认收货 / 取消订单 */
 router.patch('/:id', authRequired, (req, res) => {
-  const id = Number(req.params.id);
-  const action = req.body?.action;
-  const o = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
-  if (!o) return res.status(404).json({ message: '订单不存在' });
-  if (o.buyer_id !== req.user.id && o.seller_id !== req.user.id) return res.status(403).json({ message: '无权操作该订单' });
-  if (o.status !== 'pending') return res.status(409).json({ message: '订单已结束，不能再操作' });
-
-  if (action === 'complete') {
-    if (o.buyer_id !== req.user.id) return res.status(403).json({ message: '只有买家可以确认收货' });
-    db.prepare("UPDATE orders SET status = 'completed', updated_at = datetime('now','localtime') WHERE id = ?").run(id);
-    db.prepare("UPDATE products SET status = 'sold' WHERE id = ?").run(o.product_id);
-  } else if (action === 'cancel') {
-    db.prepare("UPDATE orders SET status = 'cancelled', updated_at = datetime('now','localtime') WHERE id = ?").run(id);
-    db.prepare("UPDATE products SET status = 'on_sale' WHERE id = ?").run(o.product_id);
-  } else {
+  let id;
+  try {
+    id = toIntId(req.params.id, '订单 id');
+  } catch (e) {
+    return res.status(e.status || 400).json({ message: e.message });
+  }
+  const action = String(req.body?.action || '');
+  if (action !== 'complete' && action !== 'cancel') {
     return res.status(400).json({ message: 'action 只能是 complete 或 cancel' });
   }
-  res.json({ order: db.prepare(`${ORDER_SELECT} WHERE o.id = ?`).get(id) });
+  try {
+    decideOrderTx(id, req.user.id, action);
+    res.json({ order: db.prepare(`${ORDER_SELECT} WHERE o.id = ?`).get(id) });
+  } catch (e) {
+    res.status(e.status || 500).json({ message: e.message || '服务器内部错误' });
+  }
 });
 
 export default router;

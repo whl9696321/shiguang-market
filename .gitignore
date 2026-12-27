@@ -13,6 +13,10 @@ backend/data/*.db-*
 backend/uploads/*
 !backend/uploads/seed/
 
+# python bytecode
+__pycache__/
+*.pyc
+
 # local scripts / os
 .run/
 .DS_Store

@@ -1,7 +1,15 @@
 <template>
   <router-link :to="`/product/${item.id}`" class="card">
     <div class="cover-wrap">
-      <img :src="`${item.cover || fallback}`" :alt="item.title" class="cover" loading="lazy" />
+      <img
+        :src="`${item.cover || fallback}`"
+        :alt="item.title"
+        class="cover"
+        loading="lazy"
+        decoding="async"
+        width="400"
+        height="300"
+      />
       <span v-if="item.status === 'reserved'" class="badge reserved">已预订</span>
       <span v-else-if="item.status === 'sold'" class="badge sold">已售出</span>
       <span class="cond">{{ item.cond }}</span>
@@ -15,7 +23,7 @@
       </div>
       <div class="meta">
         <span class="cat"><i :style="{ background: item.theme_color || '#2f7d5b' }"></i>{{ item.category_name }}</span>
-        <span class="views"><el-icon><View /></el-icon>{{ item.views }}</span>
+        <span class="views"><el-icon aria-hidden="true"><View /></el-icon>{{ item.views }}</span>
       </div>
       <div class="seller">
         <span class="dot">{{ (item.seller_nickname || '拾').slice(0, 1) }}</span>
@@ -40,6 +48,7 @@ function formatPrice(v) {
 <style scoped>
 .card { background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid var(--sg-line); display: flex; flex-direction: column; transition: transform .18s, box-shadow .18s; }
 .card:hover { transform: translateY(-3px); box-shadow: 0 12px 26px rgba(31, 93, 67, .12); }
+.card:focus-visible { outline: 2px solid var(--sg-green); outline-offset: 2px; }
 .cover-wrap { position: relative; aspect-ratio: 4 / 3; background: #eef2ee; overflow: hidden; }
 .cover { width: 100%; height: 100%; object-fit: cover; transition: transform .3s; }
 .card:hover .cover { transform: scale(1.04); }

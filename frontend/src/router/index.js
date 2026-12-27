@@ -7,13 +7,17 @@ const routes = [
   { path: '/publish', name: 'publish', component: () => import('../views/PublishView.vue'), meta: { title: '发布闲置', requiresAuth: true } },
   { path: '/login', name: 'login', component: () => import('../views/LoginView.vue'), meta: { title: '登录 / 注册' } },
   { path: '/me', name: 'me', component: () => import('../views/ProfileView.vue'), meta: { title: '个人中心', requiresAuth: true } },
-  { path: '/dashboard', name: 'dashboard', component: () => import('../views/DashboardView.vue'), meta: { title: '数据看板' } }
+  { path: '/dashboard', name: 'dashboard', component: () => import('../views/DashboardView.vue'), meta: { title: '数据看板' } },
+  { path: '/:pathMatch(.*)*', redirect: '/' }
 ]
 
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior: () => ({ top: 0 })
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    return { top: 0 }
+  }
 })
 
 router.beforeEach((to) => {

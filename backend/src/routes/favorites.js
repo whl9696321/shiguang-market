@@ -20,6 +20,7 @@ router.get('/', authRequired, (req, res) => {
        ORDER BY f.created_at DESC, p.id DESC`
     )
     .all(req.user.id);
+
   res.json({ list, total: list.length });
 });
 

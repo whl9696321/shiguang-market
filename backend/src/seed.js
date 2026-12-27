@@ -15,12 +15,6 @@ const daysAgo = (n, hour = 10, minute = 0) => {
   return fmt(d);
 };
 
-/* ---------- 清空旧数据 ---------- */
-for (const t of ['verify_logs', 'browse_logs', 'orders', 'messages', 'favorites', 'product_images', 'products', 'categories', 'users']) {
-  db.exec(`DELETE FROM ${t}`);
-}
-db.exec("DELETE FROM sqlite_sequence WHERE name IN ('users','categories','products','product_images','messages','orders','browse_logs')");
-
 /* ---------- 分类 ---------- */
 const categories = [
   ['数码 3C', 'Monitor', '#4f9d69', 1],
@@ -32,8 +26,6 @@ const categories = [
   ['美妆个护', 'MagicStick', '#f43f5e', 7],
   ['其他好物', 'MoreFilled', '#64748b', 8]
 ];
-const insCat = db.prepare('INSERT INTO categories (name, icon, color, sort) VALUES (?, ?, ?, ?)');
-for (const c of categories) insCat.run(...c);
 
 /* ---------- 用户 ---------- */
 const hash = bcrypt.hashSync('123456', 8);
@@ -43,10 +35,6 @@ const users = [
   ['xiaozhou', '周阿澈', '东校区', '骑行 / 篮球爱好者，诚心交易', daysAgo(70, 20)],
   ['demo', '拾光体验官', '东校区', '这是给你准备的演示账号，密码 123456', daysAgo(30, 8)]
 ];
-const insUser = db.prepare('INSERT INTO users (username, password_hash, nickname, campus, bio, created_at) VALUES (?, ?, ?, ?, ?, ?)');
-users.forEach((u) => insUser.run(u[0], hash, u[1], u[2], u[3], u[4]));
-const uid = Object.fromEntries(db.prepare('SELECT username, id FROM users').all().map((r) => [r.username, r.id]));
-const catId = Object.fromEntries(db.prepare('SELECT name, id FROM categories').all().map((r) => [r.name, r.id]));
 
 /* ---------- 商品 ---------- */
 const products = [
@@ -136,21 +124,85 @@ const products = [
   }
 ];
 
-const insProduct = db.prepare(
-  'INSERT INTO products (user_id, category_id, title, description, price, original_price, cond, location, status, views, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-);
-const insImg = db.prepare('INSERT INTO product_images (product_id, url, sort) VALUES (?, ?, ?)');
-const pid = {};
-for (const p of products) {
-  const info = insProduct.run(uid[p.seller], catId[p.cat], p.title, p.desc, p.price, p.orig, p.cond, p.loc, 'on_sale', p.views, daysAgo(p.days, 9 + (p.days % 8), 15));
-  const id = Number(info.lastInsertRowid);
-  pid[p.title.slice(0, 6)] = id;
-  p.id = id;
-  p.imgs.forEach((img, i) => insImg.run(id, `/uploads/seed/${img}`, i));
-}
-const byN = (n) => products[n - 1].id;
+/* ---------- 同步写入：清空 + 分类/用户/商品/图片/收藏/留言/订单/浏览记录，整体放进一个事务 ---------- */
+const seedSync = db.transaction(() => {
+  for (const t of ['verify_logs', 'browse_logs', 'orders', 'messages', 'favorites', 'product_images', 'products', 'categories', 'users']) {
+    db.exec(`DELETE FROM ${t}`);
+  }
+  db.exec("DELETE FROM sqlite_sequence WHERE name IN ('users','categories','products','product_images','messages','orders','browse_logs')");
 
-/* ---------- 尝试让 Python 图像服务给每个商品提取主色调 ---------- */
+  const insCat = db.prepare('INSERT INTO categories (name, icon, color, sort) VALUES (?, ?, ?, ?)');
+  for (const c of categories) insCat.run(...c);
+
+  const insUser = db.prepare('INSERT INTO users (username, password_hash, nickname, campus, bio, created_at) VALUES (?, ?, ?, ?, ?, ?)');
+  users.forEach((u) => insUser.run(u[0], hash, u[1], u[2], u[3], u[4]));
+  const uid = Object.fromEntries(db.prepare('SELECT username, id FROM users').all().map((r) => [r.username, r.id]));
+  const catId = Object.fromEntries(db.prepare('SELECT name, id FROM categories').all().map((r) => [r.name, r.id]));
+
+  const insProduct = db.prepare(
+    'INSERT INTO products (user_id, category_id, title, description, price, original_price, cond, location, status, views, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  );
+  const insImg = db.prepare('INSERT INTO product_images (product_id, url, sort) VALUES (?, ?, ?)');
+  for (const p of products) {
+    const info = insProduct.run(uid[p.seller], catId[p.cat], p.title, p.desc, p.price, p.orig, p.cond, p.loc, 'on_sale', p.views, daysAgo(p.days, 9 + (p.days % 8), 15));
+    const id = Number(info.lastInsertRowid);
+    p.id = id;
+    p.imgs.forEach((img, i) => insImg.run(id, `/uploads/seed/${img}`, i));
+  }
+  const byN = (n) => products[n - 1].id;
+
+  /* ---------- 收藏 ---------- */
+  const insFav = db.prepare('INSERT INTO favorites (user_id, product_id, created_at) VALUES (?, ?, ?)');
+  insFav.run(uid.demo, byN(1), daysAgo(3, 12));
+  insFav.run(uid.demo, byN(5), daysAgo(2, 15));
+  insFav.run(uid.demo, byN(10), daysAgo(1, 20));
+  insFav.run(uid.xiaolin, byN(2), daysAgo(4, 11));
+  insFav.run(uid.xiaolin, byN(8), daysAgo(1, 9));
+  insFav.run(uid.xiaoyu, byN(1), daysAgo(5, 16));
+  insFav.run(uid.xiaoyu, byN(9), daysAgo(2, 10));
+
+  /* ---------- 留言 ---------- */
+  const insMsg = db.prepare('INSERT INTO messages (product_id, user_id, content, created_at) VALUES (?, ?, ?, ?)');
+  insMsg.run(byN(1), uid.demo, '同学你好，iPad 还在吗？电池健康多少？', daysAgo(2, 10, 12));
+  insMsg.run(byN(1), uid.xiaolin, '在的！健康 95%，可以当面验机，图书馆门口随时都行～', daysAgo(2, 10, 40));
+  insMsg.run(byN(8), uid.demo, '降噪还正常吗？配件全不全？', daysAgo(1, 21, 3));
+  insMsg.run(byN(8), uid.xiaoyu, '正常，箱说配件都在，欢迎来试听。', daysAgo(1, 21, 30));
+  insMsg.run(byN(3), uid.xiaolin, '车子能骑去西校区吗？', daysAgo(3, 14, 22));
+  insMsg.run(byN(3), uid.xiaozhou, '没问题，刚保养过，刹车很灵。', daysAgo(3, 15, 5));
+  insMsg.run(byN(5), uid.demo, '吉他能不能小刀一点？', daysAgo(1, 9, 18));
+  insMsg.run(byN(5), uid.xiaoyu, '诚心要的话 520 拿走，送变调夹。', daysAgo(1, 9, 55));
+
+  /* ---------- 订单 ---------- */
+  const insOrder = db.prepare('INSERT INTO orders (product_id, buyer_id, seller_id, price, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
+  const setStatus = db.prepare('UPDATE products SET status = ? WHERE id = ?');
+
+  // 已完成：高数书（demo 买）、篮球组合（demo 买）、蓝牙音箱（xiaoyu 买）
+  insOrder.run(byN(7), uid.demo, uid.xiaolin, products[6].price, 'completed', daysAgo(5, 15), daysAgo(5, 18));
+  setStatus.run('sold', byN(7));
+  insOrder.run(byN(6), uid.demo, uid.xiaozhou, products[5].price, 'completed', daysAgo(3, 11), daysAgo(3, 16));
+  setStatus.run('sold', byN(6));
+  insOrder.run(byN(12), uid.xiaoyu, uid.xiaozhou, products[11].price, 'completed', daysAgo(1, 13), daysAgo(1, 15));
+  setStatus.run('sold', byN(12));
+
+  // 已取消：滑板（xiaolin 下单后又取消）
+  insOrder.run(byN(11), uid.xiaolin, uid.xiaoyu, products[10].price, 'cancelled', daysAgo(2, 10), daysAgo(2, 12));
+
+  // 进行中：显示器（demo 下单，待确认收货）
+  insOrder.run(byN(9), uid.demo, uid.xiaozhou, products[8].price, 'pending', daysAgo(0, 11), daysAgo(0, 11));
+  setStatus.run('reserved', byN(9));
+
+  /* ---------- 浏览记录（Python 推荐服务会用到） ---------- */
+  const insBrowse = db.prepare('INSERT INTO browse_logs (user_id, product_id, created_at) VALUES (?, ?, ?)');
+  [
+    [uid.demo, byN(1), 4], [uid.demo, byN(2), 4], [uid.demo, byN(8), 3], [uid.demo, byN(10), 2], [uid.demo, byN(9), 1], [uid.demo, byN(3), 1],
+    [uid.xiaolin, byN(2), 3], [uid.xiaolin, byN(8), 3], [uid.xiaolin, byN(9), 1],
+    [uid.xiaoyu, byN(1), 4], [uid.xiaoyu, byN(10), 2], [uid.xiaoyu, byN(4), 1],
+    [uid.xiaozhou, byN(1), 2], [uid.xiaozhou, byN(2), 2], [uid.xiaozhou, byN(5), 1]
+  ].forEach(([u, p, d], i) => insBrowse.run(u, p, daysAgo(d, 20, (i * 7) % 60)));
+});
+seedSync();
+
+/* ---------- 尝试让 Python 图像服务给每个商品提取主色调（异步，放在事务外；失败保留兜底色） ---------- */
 async function detectColor(imgFile) {
   try {
     const r = await fetch(`${PY_URL}/dominant-color?file=${encodeURIComponent(`seed/${imgFile}`)}`, { signal: AbortSignal.timeout(1500) });
@@ -168,55 +220,6 @@ for (let i = 0; i < products.length; i++) {
   const hex = (await detectColor(p.imgs[0])) || fallbackColors[i % fallbackColors.length];
   updColor.run(hex, p.id);
 }
-
-/* ---------- 收藏 ---------- */
-const insFav = db.prepare('INSERT INTO favorites (user_id, product_id, created_at) VALUES (?, ?, ?)');
-insFav.run(uid.demo, byN(1), daysAgo(3, 12));
-insFav.run(uid.demo, byN(5), daysAgo(2, 15));
-insFav.run(uid.demo, byN(10), daysAgo(1, 20));
-insFav.run(uid.xiaolin, byN(2), daysAgo(4, 11));
-insFav.run(uid.xiaolin, byN(8), daysAgo(1, 9));
-insFav.run(uid.xiaoyu, byN(1), daysAgo(5, 16));
-insFav.run(uid.xiaoyu, byN(9), daysAgo(2, 10));
-
-/* ---------- 留言 ---------- */
-const insMsg = db.prepare('INSERT INTO messages (product_id, user_id, content, created_at) VALUES (?, ?, ?, ?)');
-insMsg.run(byN(1), uid.demo, '同学你好，iPad 还在吗？电池健康多少？', daysAgo(2, 10, 12));
-insMsg.run(byN(1), uid.xiaolin, '在的！健康 95%，可以当面验机，图书馆门口随时都行～', daysAgo(2, 10, 40));
-insMsg.run(byN(8), uid.demo, '降噪还正常吗？配件全不全？', daysAgo(1, 21, 3));
-insMsg.run(byN(8), uid.xiaoyu, '正常，箱说配件都在，欢迎来试听。', daysAgo(1, 21, 30));
-insMsg.run(byN(3), uid.xiaolin, '车子能骑去西校区吗？', daysAgo(3, 14, 22));
-insMsg.run(byN(3), uid.xiaozhou, '没问题，刚保养过，刹车很灵。', daysAgo(3, 15, 5));
-insMsg.run(byN(5), uid.demo, '吉他能不能小刀一点？', daysAgo(1, 9, 18));
-insMsg.run(byN(5), uid.xiaoyu, '诚心要的话 520 拿走，送变调夹。', daysAgo(1, 9, 55));
-
-/* ---------- 订单 ---------- */
-const insOrder = db.prepare('INSERT INTO orders (product_id, buyer_id, seller_id, price, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)');
-const setStatus = db.prepare('UPDATE products SET status = ? WHERE id = ?');
-
-// 已完成：高数书（demo 买）、篮球组合（demo 买）、蓝牙音箱（xiaoyu 买）
-insOrder.run(byN(7), uid.demo, uid.xiaolin, products[6].price, 'completed', daysAgo(5, 15), daysAgo(5, 18));
-setStatus.run('sold', byN(7));
-insOrder.run(byN(6), uid.demo, uid.xiaozhou, products[5].price, 'completed', daysAgo(3, 11), daysAgo(3, 16));
-setStatus.run('sold', byN(6));
-insOrder.run(byN(12), uid.xiaoyu, uid.xiaozhou, products[11].price, 'completed', daysAgo(1, 13), daysAgo(1, 15));
-setStatus.run('sold', byN(12));
-
-// 已取消：滑板（xiaolin 下单后又取消）
-insOrder.run(byN(11), uid.xiaolin, uid.xiaoyu, products[10].price, 'cancelled', daysAgo(2, 10), daysAgo(2, 12));
-
-// 进行中：显示器（demo 下单，待确认收货）
-insOrder.run(byN(9), uid.demo, uid.xiaozhou, products[8].price, 'pending', daysAgo(0, 11), daysAgo(0, 11));
-setStatus.run('reserved', byN(9));
-
-/* ---------- 浏览记录（Python 推荐服务会用到） ---------- */
-const insBrowse = db.prepare('INSERT INTO browse_logs (user_id, product_id, created_at) VALUES (?, ?, ?)');
-[
-  [uid.demo, byN(1), 4], [uid.demo, byN(2), 4], [uid.demo, byN(8), 3], [uid.demo, byN(10), 2], [uid.demo, byN(9), 1], [uid.demo, byN(3), 1],
-  [uid.xiaolin, byN(2), 3], [uid.xiaolin, byN(8), 3], [uid.xiaolin, byN(9), 1],
-  [uid.xiaoyu, byN(1), 4], [uid.xiaoyu, byN(10), 2], [uid.xiaoyu, byN(4), 1],
-  [uid.xiaozhou, byN(1), 2], [uid.xiaozhou, byN(2), 2], [uid.xiaozhou, byN(5), 1]
-].forEach(([u, p, d], i) => insBrowse.run(u, p, daysAgo(d, 20, (i * 7) % 60)));
 
 console.log(`种子数据初始化完成：分类 ${categories.length} 个，用户 ${users.length} 个，商品 ${products.length} 件，图片 ${products.reduce((s, p) => s + p.imgs.length, 0)} 张`);
 console.log('演示账号：demo / 123456 （其他账号 xiaolin、xiaoyu、xiaozhou 密码同为 123456）');

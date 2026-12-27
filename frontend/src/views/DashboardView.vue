@@ -10,77 +10,102 @@
       </div>
     </div>
 
-    <!-- 指标卡 -->
-    <div class="stat-grid">
-      <div v-for="s in statCards" :key="s.label" class="stat-card panel">
-        <span class="icon" :style="{ background: s.bg, color: s.color }"><el-icon :size="20"><component :is="s.icon" /></el-icon></span>
-        <div>
-          <b>{{ s.value }}</b>
-          <span>{{ s.label }}</span>
-        </div>
-      </div>
+    <!-- 加载中骨架 -->
+    <div v-if="loading" class="panel">
+      <el-skeleton :rows="8" animated />
     </div>
 
-    <div class="chart-grid">
-      <div class="panel chart-card wide">
-        <h3>近 7 日订单与成交额 <span class="muted">柱：订单数（笔） · 线：成交额（元，仅已完成）</span></h3>
-        <div ref="lineRef" class="chart" style="height: 300px"></div>
-      </div>
-      <div class="panel chart-card">
-        <h3>分类商品数分布</h3>
-        <div ref="pieRef" class="chart" style="height: 300px"></div>
-      </div>
-      <div class="panel chart-card">
-        <h3>价格区间分布</h3>
-        <div ref="barRef" class="chart" style="height: 280px"></div>
-      </div>
-      <div class="panel chart-card">
-        <h3>卖家信用榜 <span class="muted">Java 服务计算：100 + 完成×5 + 在架 − 取消×3</span></h3>
-        <ul class="credit-list" v-if="creditTop.length">
-          <li v-for="(c, i) in creditTop" :key="c.username">
-            <span class="rank" :class="'r' + (i + 1)">{{ i + 1 }}</span>
-            <div class="c-main">
-              <div class="c-line"><b>{{ c.nickname }}</b><span class="muted">@{{ c.username }}</span><em>{{ c.credit }} 分</em></div>
-              <div class="bar"><i :style="{ width: Math.min(100, (c.credit / 150) * 100) + '%' }"></i></div>
-              <div class="muted small">在架 {{ c.listed }} · 完成 {{ c.completed }} · 取消 {{ c.cancelled }}</div>
-            </div>
-          </li>
-        </ul>
-        <el-empty v-else :image-size="60" description="暂无数据" />
-      </div>
-      <div class="panel chart-card wide">
-        <h3>原始汇总（Node 本地统计 / Java 统计服务）</h3>
-        <div class="raw-grid">
-          <div class="raw-card">
-            <h4>Node 主后端 · 本地 SQL 统计</h4>
-            <pre>{{ pretty(local) }}</pre>
-          </div>
-          <div class="raw-card">
-            <h4>Java 统计服务 · /stats/overview</h4>
-            <pre>{{ pretty(java?.totals) }}</pre>
+    <!-- 请求失败 -->
+    <div v-else-if="loadError" class="panel error-panel">
+      <el-empty :image-size="70" :description="`数据加载失败：${loadError}`" />
+      <el-button type="primary" round @click="loadData">重试</el-button>
+    </div>
+
+    <template v-else>
+      <!-- 指标卡 -->
+      <div class="stat-grid">
+        <div v-for="s in statCards" :key="s.label" class="stat-card panel">
+          <span class="icon" :style="{ background: s.bg, color: s.color }"><el-icon :size="20"><component :is="s.icon" /></el-icon></span>
+          <div>
+            <b>{{ s.value }}</b>
+            <span>{{ s.label }}</span>
           </div>
         </div>
       </div>
-    </div>
-    <p class="muted foot-note">数据生成时间：{{ generatedAt }} · 本页由 Vue3 + ECharts 渲染，接口 <code>GET /api/dashboard/overview</code>（Node 聚合 Java 服务）</p>
+
+      <div class="chart-grid">
+        <div class="panel chart-card wide">
+          <h3>近 7 日订单与成交额 <span class="muted">柱：订单数（笔） · 线：成交额（元，仅已完成）</span></h3>
+          <el-empty v-if="!java" :image-size="60" description="Java 统计服务未启动，暂无图表数据" />
+          <div v-else ref="lineRef" class="chart" style="height: 300px"></div>
+        </div>
+        <div class="panel chart-card">
+          <h3>分类商品数分布</h3>
+          <el-empty v-if="!java" :image-size="60" description="Java 统计服务未启动，暂无图表数据" />
+          <div v-else ref="pieRef" class="chart" style="height: 300px"></div>
+        </div>
+        <div class="panel chart-card">
+          <h3>价格区间分布</h3>
+          <el-empty v-if="!java" :image-size="60" description="Java 统计服务未启动，暂无图表数据" />
+          <div v-else ref="barRef" class="chart" style="height: 280px"></div>
+        </div>
+        <div class="panel chart-card">
+          <h3>卖家信用榜 <span class="muted">Java 服务计算：100 + 完成×5 + 在架 − 取消×3</span></h3>
+          <ul class="credit-list" v-if="creditTop.length">
+            <li v-for="(c, i) in creditTop" :key="c.username">
+              <span class="rank" :class="'r' + (i + 1)">{{ i + 1 }}</span>
+              <div class="c-main">
+                <div class="c-line"><b>{{ c.nickname }}</b><span class="muted">@{{ c.username }}</span><em>{{ c.credit }} 分</em></div>
+                <div class="bar"><i :style="{ width: Math.min(100, (c.credit / 150) * 100) + '%' }"></i></div>
+                <div class="muted small">在架 {{ c.listed }} · 完成 {{ c.completed }} · 取消 {{ c.cancelled }}</div>
+              </div>
+            </li>
+          </ul>
+          <el-empty v-else :image-size="60" description="暂无数据" />
+        </div>
+        <div class="panel chart-card wide">
+          <h3>原始汇总（Node 本地统计 / Java 统计服务）</h3>
+          <div class="raw-grid">
+            <div class="raw-card">
+              <h4>Node 主后端 · 本地 SQL 统计</h4>
+              <pre>{{ pretty(local) }}</pre>
+            </div>
+            <div class="raw-card">
+              <h4>Java 统计服务 · /stats/overview</h4>
+              <pre>{{ pretty(java?.totals) }}</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="muted foot-note">数据生成时间：{{ generatedAt }} · 本页由 Vue3 + ECharts 渲染，接口 <code>GET /api/dashboard/overview</code>（Node 聚合 Java 服务）</p>
+    </template>
   </div>
 </template>
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
-import * as echarts from 'echarts'
+import * as echarts from 'echarts/core'
+import { graphic } from 'echarts/core'
+import { BarChart, LineChart, PieChart } from 'echarts/charts'
+import { GridComponent, TooltipComponent, LegendComponent } from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
 import { ElMessage } from 'element-plus'
 import http from '../api/http'
+
+echarts.use([BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer])
 
 const status = reactive({ node: 'offline', python: 'offline', java: 'offline', asm: 'missing' })
 const local = ref(null)
 const java = ref(null)
 const generatedAt = ref('')
+const loading = ref(true)
+const loadError = ref('')
 
 const lineRef = ref(null)
 const pieRef = ref(null)
 const barRef = ref(null)
 let charts = []
+let ro = null
 
 const creditTop = computed(() => java.value?.creditTop || [])
 
@@ -111,6 +136,8 @@ function pretty(obj) {
 }
 
 function initCharts() {
+  charts.forEach((c) => c.dispose())
+  charts = []
   const j = java.value
   if (!j) return
 
@@ -132,7 +159,7 @@ function initCharts() {
         name: '成交额(元)', type: 'line', yAxisIndex: 1, smooth: true, symbolSize: 8,
         data: j.daily.map((d) => d.gmv),
         lineStyle: { color: '#2f7d5b', width: 3 }, itemStyle: { color: '#2f7d5b' },
-        areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(47,125,91,.28)' }, { offset: 1, color: 'rgba(47,125,91,0)' }]) }
+        areaStyle: { color: new graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(47,125,91,.28)' }, { offset: 1, color: 'rgba(47,125,91,0)' }]) }
       }
     ]
   })
@@ -161,7 +188,7 @@ function initCharts() {
     yAxis: { type: 'value', minInterval: 1, splitLine: { lineStyle: { color: '#eef3ef' } }, axisLabel: { color: '#5b6a63' } },
     series: [{
       type: 'bar', barWidth: 30, data: j.priceBands.map((b) => b.count),
-      itemStyle: { borderRadius: [8, 8, 0, 0], color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#5aa27f' }, { offset: 1, color: '#bfdecb' }]) },
+      itemStyle: { borderRadius: [8, 8, 0, 0], color: new graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#5aa27f' }, { offset: 1, color: '#bfdecb' }]) },
       label: { show: true, position: 'top', color: '#2f7d5b', fontWeight: 700 }
     }]
   })
@@ -173,7 +200,26 @@ function onResize() {
   charts.forEach((c) => c.resize())
 }
 
-onMounted(async () => {
+function setupResize() {
+  teardownResize()
+  const containers = [lineRef.value, pieRef.value, barRef.value].filter(Boolean)
+  if (!containers.length) return
+  ro = new ResizeObserver(() => {
+    containers.forEach((el) => echarts.getInstanceByDom(el)?.resize())
+  })
+  containers.forEach((el) => ro.observe(el))
+}
+
+function teardownResize() {
+  if (ro) {
+    ro.disconnect()
+    ro = null
+  }
+}
+
+async function loadData() {
+  loading.value = true
+  loadError.value = ''
   try {
     const [st, ov] = await Promise.all([http.get('/services/status'), http.get('/dashboard/overview')])
     Object.assign(status, st)
@@ -183,14 +229,22 @@ onMounted(async () => {
     if (!ov.java) ElMessage.warning('Java 统计服务未启动，部分图表暂无数据（可运行 java-service 启动）')
     await nextTick()
     initCharts()
-    window.addEventListener('resize', onResize)
+    setupResize()
   } catch (e) {
-    ElMessage.error(e.message)
+    loadError.value = e.message
+  } finally {
+    loading.value = false
   }
+}
+
+onMounted(() => {
+  window.addEventListener('resize', onResize)
+  loadData()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
+  teardownResize()
   charts.forEach((c) => c.dispose())
   charts = []
 })
@@ -214,6 +268,7 @@ onBeforeUnmount(() => {
 .chart-card.wide { grid-column: span 2; }
 .chart-card h3 { margin: 0 0 10px; font-size: 15px; }
 .chart-card h3 .muted { font-size: 12px; font-weight: 400; margin-left: 6px; }
+.error-panel { padding: 30px 18px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 
 .credit-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
 .credit-list li { display: flex; gap: 12px; align-items: center; }
@@ -229,7 +284,7 @@ onBeforeUnmount(() => {
 .bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #5aa27f, #2f7d5b); }
 .small { font-size: 11px; }
 
-.raw-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.raw-grid { grid-template-columns: 1fr 1fr; gap: 14px; display: grid; }
 .raw-card { background: #f7faf8; border: 1px solid var(--sg-line); border-radius: 10px; padding: 10px 14px; }
 .raw-card h4 { margin: 0 0 6px; font-size: 12px; color: var(--sg-green-dark); font-weight: 600; }
 .raw-card pre { margin: 0; font-size: 11.5px; line-height: 1.6; color: #4b5b53; overflow-x: auto; font-family: Consolas, 'Courier New', monospace; }

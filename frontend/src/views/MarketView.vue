@@ -19,7 +19,7 @@
       </aside>
 
       <!-- 主区 -->
-      <section class="main">
+      <section class="main" ref="mainRef">
         <div class="toolbar panel">
           <el-input v-model="keywordInput" placeholder="搜索：台灯、吉他、iPad…" clearable size="large" @keyup.enter="search" @clear="search">
             <template #prefix><el-icon><Search /></el-icon></template>
@@ -46,7 +46,7 @@
         </div>
 
         <div class="pager" v-if="total > 0">
-          <el-pagination background layout="prev, pager, next, total" :total="total" :page-size="12" :current-page="q.page" @current-change="(p) => setQuery({ page: p }, false)" />
+          <el-pagination background layout="prev, pager, next, total" :total="total" :page-size="12" :current-page="q.page" @current-change="onPageChange" />
         </div>
       </section>
     </div>
@@ -54,7 +54,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import http from '../api/http'
@@ -69,12 +69,23 @@ const list = ref([])
 const total = ref(0)
 const loading = ref(false)
 const keywordInput = ref('')
+const mainRef = ref(null)
+
+// 竞态保护：自增序号，旧请求结果不得覆盖新结果
+const reqSeq = ref(0)
+// 搜索防抖定时器
+let debounceTimer = null
+
+function safePage(v) {
+  const n = Number(v)
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1
+}
 
 const q = computed(() => ({
   keyword: route.query.keyword || '',
   category: route.query.category || '',
   sort: route.query.sort || 'new',
-  page: Number(route.query.page || 1)
+  page: safePage(route.query.page)
 }))
 
 function setQuery(patch, resetPage = true) {
@@ -85,6 +96,7 @@ function setQuery(patch, resetPage = true) {
 }
 
 function search() {
+  if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null }
   setQuery({ keyword: keywordInput.value.trim() || undefined })
 }
 function clearKeyword() {
@@ -92,26 +104,56 @@ function clearKeyword() {
   setQuery({ keyword: undefined })
 }
 
+function scrollToResults() {
+  nextTick(() => {
+    mainRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+
+function onPageChange(p) {
+  setQuery({ page: p }, false)
+  scrollToResults()
+}
+
 async function load() {
+  const seq = ++reqSeq.value
   loading.value = true
   keywordInput.value = q.value.keyword
   try {
     const data = await http.get('/products', {
       params: { keyword: q.value.keyword, category: q.value.category, sort: q.value.sort, page: q.value.page, pageSize: 12 }
     })
-    list.value = data.list
-    total.value = data.total
+    if (seq !== reqSeq.value) return // 旧请求，丢弃结果
+    list.value = data.list || []
+    total.value = data.total || 0
   } catch (e) {
+    if (seq !== reqSeq.value) return
     ElMessage.error(e.message)
+    list.value = []
+    total.value = 0
   } finally {
-    loading.value = false
+    if (seq === reqSeq.value) loading.value = false
   }
 }
 
-watch(() => route.query, load, { immediate: true })
-watch(() => route.path, (p) => { if (p === '/market' && !categories.value.length) http.get('/categories').then((d) => (categories.value = d.list)) })
+// 分类只请求一次
+onMounted(() => {
+  http.get('/categories').then((d) => (categories.value = d.list || [])).catch(() => {})
+})
+onUnmounted(() => {
+  reqSeq.value++
+  if (debounceTimer) clearTimeout(debounceTimer)
+})
 
-http.get('/categories').then((d) => (categories.value = d.list))
+watch(() => route.query, load, { immediate: true })
+
+// 输入防抖自动搜索；Enter 与按钮走 search() 立即搜索
+watch(keywordInput, (val) => {
+  if (debounceTimer) clearTimeout(debounceTimer)
+  debounceTimer = setTimeout(() => {
+    if ((val || '').trim() !== q.value.keyword) search()
+  }, 300)
+})
 </script>
 
 <style scoped>

@@ -7,6 +7,9 @@ fs.mkdirSync(path.dirname(DB_FILE), { recursive: true });
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 export const db = new Database(DB_FILE);
+
+/* 并发访问：遇到库被占用时最多等待 5 秒，避免直接抛 SQLITE_BUSY */
+db.pragma('busy_timeout = 5000');
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
 
@@ -93,3 +96,35 @@ CREATE TABLE IF NOT EXISTS verify_logs (
   created_at TEXT DEFAULT (datetime('now','localtime'))
 );
 `);
+
+/* 高频查询索引：IF NOT EXISTS 保证幂等，不改动原有表结构和已有数据 */
+db.exec(`
+CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
+CREATE INDEX IF NOT EXISTS idx_products_status ON products(status);
+CREATE INDEX IF NOT EXISTS idx_products_user ON products(user_id);
+CREATE INDEX IF NOT EXISTS idx_products_created ON products(created_at);
+CREATE INDEX IF NOT EXISTS idx_products_status_created ON products(status, created_at);
+
+CREATE INDEX IF NOT EXISTS idx_product_images_product_sort ON product_images(product_id, sort);
+
+CREATE INDEX IF NOT EXISTS idx_favorites_product ON favorites(product_id);
+
+CREATE INDEX IF NOT EXISTS idx_messages_product ON messages(product_id);
+
+CREATE INDEX IF NOT EXISTS idx_orders_buyer ON orders(buyer_id);
+CREATE INDEX IF NOT EXISTS idx_orders_seller ON orders(seller_id);
+CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);
+
+CREATE INDEX IF NOT EXISTS idx_browse_logs_user ON browse_logs(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_verify_logs_created ON verify_logs(created_at);
+`);
+
+/** 关闭数据库连接（优雅退出时调用） */
+export function closeDb() {
+  try {
+    db.close();
+  } catch (e) {
+    console.error('[db] 关闭数据库失败:', e?.message);
+  }
+}

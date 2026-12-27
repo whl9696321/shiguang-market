@@ -1,5 +1,18 @@
 <template>
-  <div class="page" v-if="product">
+  <!-- 加载骨架 -->
+  <div v-if="loading" class="page">
+    <el-skeleton :rows="8" animated />
+  </div>
+
+  <!-- 错误态：商品不存在 / 加载失败 -->
+  <div v-else-if="loadError" class="page">
+    <el-empty :image-src="emptyImg" :description="loadError || '商品不存在或已下架，请返回市场看看其他宝贝～'">
+      <el-button type="primary" round @click="load">重新加载</el-button>
+      <el-button round @click="router.push('/market')">返回市场</el-button>
+    </el-empty>
+  </div>
+
+  <div v-else-if="product" class="page">
     <el-breadcrumb separator="/" class="crumb">
       <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
       <el-breadcrumb-item :to="{ path: '/market' }">逛市场</el-breadcrumb-item>
@@ -10,13 +23,24 @@
       <!-- 左侧图片画廊 -->
       <div class="gallery">
         <div class="main-img">
-          <img :src="activeImg" :alt="product.title" />
+          <img :src="activeImg" :alt="product.title" @error="onImgError" />
           <span class="img-count">{{ activeIdx + 1 }} / {{ product.images.length }}</span>
         </div>
         <div class="thumbs">
-          <div v-for="(u, i) in product.images" :key="u" class="thumb" :class="{ active: i === activeIdx }" @click="activeIdx = i">
-            <img :src="u" :alt="`图 ${i + 1}`" />
-          </div>
+          <button
+            v-for="(u, i) in product.images"
+            :key="u"
+            type="button"
+            class="thumb"
+            :class="{ active: i === activeIdx }"
+            :aria-label="`查看第 ${i + 1} 张图片`"
+            :aria-pressed="i === activeIdx"
+            @click="activeIdx = i"
+            @keydown.enter="activeIdx = i"
+            @keydown.space.prevent="activeIdx = i"
+          >
+            <img :src="u" :alt="`图 ${i + 1}`" @error="onImgError" />
+          </button>
         </div>
       </div>
 
@@ -137,14 +161,10 @@
     </div>
     <el-empty v-else :image-src="emptyImg" :image-size="80" description="暂时没有相似推荐" />
   </div>
-
-  <div v-else class="page">
-    <el-skeleton :rows="8" animated />
-  </div>
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '../api/http'
@@ -171,6 +191,11 @@ const verify = ref(null)
 const verifyLoading = ref(false)
 const buying = ref(false)
 const favLoading = ref(false)
+const loading = ref(true)
+const loadError = ref('')
+
+// 竞态保护：自增序号，旧请求晚到不得覆盖新状态
+const reqSeq = ref(0)
 
 const statusText = { on_sale: '在售', reserved: '已预订', sold: '已售出' }
 const activeImg = computed(() => product.value?.images?.[activeIdx.value] || product.value?.cover || emptyImg)
@@ -181,38 +206,71 @@ function formatPrice(v) {
   return Number.isInteger(n) ? n : n.toFixed(2)
 }
 
-async function loadMessages() {
+function onImgError(e) {
+  const el = e.target
+  if (el.src !== emptyImg) el.src = emptyImg
+}
+
+async function loadMessages(seq) {
   try {
-    messages.value = (await http.get(`/products/${route.params.id}/messages`)).list
+    const d = await http.get(`/products/${route.params.id}/messages`)
+    if (seq !== reqSeq.value) return
+    messages.value = d.list || []
   } catch {
-    messages.value = []
+    if (seq === reqSeq.value) messages.value = []
   }
 }
-async function loadSimilar() {
+
+async function loadSimilar(seq) {
+  // 相似推荐失败静默降级，不弹全局错误
   try {
     const d = await http.get(`/products/${route.params.id}/similar`)
-    similar.value = d.list
-    similarSource.value = d.source
+    if (seq !== reqSeq.value) return
+    similar.value = d.list || []
+    similarSource.value = d.source || ''
   } catch {
-    similar.value = []
+    if (seq === reqSeq.value) {
+      similar.value = []
+      similarSource.value = ''
+    }
   }
 }
+
 async function load() {
+  const seq = ++reqSeq.value
+  loading.value = true
+  loadError.value = ''
+  // 切换商品时重置全部状态
+  product.value = null
+  seller.value = null
+  sellerStats.value = { onSale: 0, sold: 0 }
+  isFavorited.value = false
   activeIdx.value = 0
+  messages.value = []
+  similar.value = []
+  similarSource.value = ''
   verify.value = null
+  msgInput.value = ''
   try {
     const data = await http.get(`/products/${route.params.id}`)
+    if (seq !== reqSeq.value) return
     product.value = data.product
     seller.value = data.seller
-    sellerStats.value = data.sellerStats
-    isFavorited.value = data.isFavorited
-    loadMessages()
-    loadSimilar()
+    sellerStats.value = data.sellerStats || { onSale: 0, sold: 0 }
+    isFavorited.value = !!data.isFavorited
+    loadMessages(seq)
+    loadSimilar(seq)
   } catch (e) {
+    if (seq !== reqSeq.value) return
+    loadError.value = e.message
     ElMessage.error(e.message)
+  } finally {
+    if (seq === reqSeq.value) loading.value = false
   }
 }
+
 watch(() => route.params.id, (id) => id && load(), { immediate: true })
+onUnmounted(() => { reqSeq.value++ })
 
 function goLogin() {
   ElMessage.warning('请先登录')
@@ -224,8 +282,8 @@ async function toggleFavorite() {
   favLoading.value = true
   try {
     const d = await http.post(`/products/${product.value.id}/favorite`)
-    isFavorited.value = d.favorited
-    product.value.favorite_count += d.favorited ? 1 : -1
+    isFavorited.value = !!d.favorited
+    product.value.favorite_count = Math.max(0, (Number(product.value.favorite_count) || 0) + (d.favorited ? 1 : -1))
     ElMessage.success(d.favorited ? '已加入收藏' : '已取消收藏')
   } catch (e) {
     ElMessage.error(e.message)
@@ -236,6 +294,7 @@ async function toggleFavorite() {
 
 async function buy() {
   if (!userStore.isLogin) return goLogin()
+  if (buying.value) return // 防止重复点击
   try {
     await ElMessageBox.confirm(`确认以 ¥${formatPrice(product.value.price)} 下单「${product.value.title}」吗？下单后商品会为你预留，可在个人中心确认收货或取消。`, '确认下单', {
       confirmButtonText: '确认下单',
@@ -249,7 +308,7 @@ async function buy() {
   try {
     await http.post('/orders', { product_id: product.value.id })
     ElMessage.success('下单成功！去「个人中心 → 我买到的」查看订单')
-    load()
+    await load() // 刷新商品状态与订单信息
   } catch (e) {
     ElMessage.error(e.message)
   } finally {
@@ -260,7 +319,10 @@ async function buy() {
 async function sendMessage() {
   if (!userStore.isLogin) return goLogin()
   const content = msgInput.value.trim()
-  if (!content) return
+  if (!content) {
+    ElMessage.warning('留言内容不能为空')
+    return
+  }
   msgSending.value = true
   try {
     const d = await http.post(`/products/${product.value.id}/messages`, { content })
@@ -276,12 +338,13 @@ async function sendMessage() {
 
 async function genVerify() {
   verifyLoading.value = true
+  const seq = reqSeq.value
   try {
     verify.value = await http.get('/asm/verify', { params: { price: product.value.price } })
   } catch (e) {
-    ElMessage.error(e.message)
+    if (seq === reqSeq.value) ElMessage.error(e.message)
   } finally {
-    verifyLoading.value = false
+    if (seq === reqSeq.value) verifyLoading.value = false
   }
 }
 </script>
@@ -293,7 +356,7 @@ async function genVerify() {
 .gallery .main-img img { width: 100%; height: 100%; object-fit: cover; }
 .img-count { position: absolute; right: 12px; bottom: 12px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; padding: 2px 9px; border-radius: 999px; }
 .thumbs { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-.thumb { width: 76px; height: 58px; border-radius: 9px; overflow: hidden; cursor: pointer; border: 2px solid transparent; opacity: .75; }
+.thumb { width: 76px; height: 58px; border-radius: 9px; overflow: hidden; cursor: pointer; border: 2px solid transparent; opacity: .75; appearance: none; padding: 0; background: transparent; font: inherit; }
 .thumb.active { border-color: var(--sg-green); opacity: 1; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 

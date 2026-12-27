@@ -74,7 +74,7 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
-const tab = ref('login')
+const tab = ref(route.query.tab === 'register' ? 'register' : 'login')
 const loading = ref(false)
 const loginRef = ref(null)
 const regRef = ref(null)
@@ -109,12 +109,21 @@ function fillDemo() {
   loginForm.password = '123456'
 }
 
+function safeRedirect() {
+  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+  if (!redirect) return '/'
+  // 仅允许站内相对路径：以 / 开头、不以 // 开头、不含协议头或 ://
+  if (!redirect.startsWith('/') || redirect.startsWith('//')) return '/'
+  if (redirect.includes('://') || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(redirect)) return '/'
+  return redirect
+}
+
 function afterLogin() {
-  const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
-  router.replace(redirect)
+  router.replace(safeRedirect())
 }
 
 async function doLogin() {
+  if (loading.value) return
   try {
     await loginRef.value.validate()
   } catch {
@@ -133,6 +142,7 @@ async function doLogin() {
 }
 
 async function doRegister() {
+  if (loading.value) return
   try {
     await regRef.value.validate()
   } catch {

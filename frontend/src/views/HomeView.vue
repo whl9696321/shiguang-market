@@ -4,7 +4,7 @@
     <section class="hero">
       <el-carousel height="380px" :interval="4500" arrow="hover" indicator-position="none">
         <el-carousel-item v-for="(b, i) in banners" :key="i">
-          <div class="slide" :style="{ backgroundImage: `url(${b.img})` }">
+          <div class="slide" :style="{ backgroundImage: `url(${b.img})` }" :aria-label="b.title" role="img">
             <div class="slide-mask"></div>
             <div class="slide-text">
               <span class="eyebrow">{{ b.eyebrow }}</span>
@@ -19,47 +19,61 @@
 
     <div class="page">
       <!-- 平台数据条 -->
-      <div class="stats panel">
-        <div class="stat"><strong>{{ stats.onSale }}</strong><span>在售宝贝</span></div>
+      <div class="stats panel" v-loading="loading">
+        <div class="stat"><strong>{{ formatNum(stats.onSale) }}</strong><span>在售宝贝</span></div>
         <div class="divider"></div>
-        <div class="stat"><strong>{{ stats.completedOrders }}</strong><span>已完成交易</span></div>
+        <div class="stat"><strong>{{ formatNum(stats.completedOrders) }}</strong><span>已完成交易</span></div>
         <div class="divider"></div>
-        <div class="stat"><strong>{{ stats.users }}</strong><span>注册同学</span></div>
+        <div class="stat"><strong>{{ formatNum(stats.users) }}</strong><span>注册同学</span></div>
         <div class="divider"></div>
-        <div class="stat"><strong>¥{{ stats.gmv }}</strong><span>累计成交额</span></div>
+        <div class="stat"><strong>¥{{ formatNum(stats.gmv) }}</strong><span>累计成交额</span></div>
       </div>
 
-      <!-- 分类 -->
-      <div class="section-head">
-        <h2>按分类淘 <span class="sub">毕业季 / 开学季，闲置都有新主人</span></h2>
-        <span class="more" @click="router.push('/market')">全部商品 →</span>
-      </div>
-      <div class="cat-grid">
-        <div v-for="c in categories" :key="c.id" class="cat-item" @click="router.push({ path: '/market', query: { category: c.id } })">
-          <span class="cat-icon" :style="{ background: c.color + '1c', color: c.color }">
-            <el-icon :size="22"><component :is="c.icon" /></el-icon>
-          </span>
-          <span class="cat-name">{{ c.name }}</span>
+      <!-- 分类（为空时隐藏整区） -->
+      <template v-if="categories.length">
+        <div class="section-head">
+          <h2>按分类淘 <span class="sub">毕业季 / 开学季，闲置都有新主人</span></h2>
+          <span class="more" @click="router.push('/market')">全部商品 →</span>
         </div>
-      </div>
+        <div class="cat-grid">
+          <div v-for="c in categories" :key="c.id" class="cat-item" @click="router.push({ path: '/market', query: { category: c.id } })">
+            <span class="cat-icon" :style="{ background: c.color + '1c', color: c.color }">
+              <el-icon :size="22"><component :is="c.icon" /></el-icon>
+            </span>
+            <span class="cat-name">{{ c.name }}</span>
+          </div>
+        </div>
+      </template>
 
       <!-- 热门 -->
-      <div class="section-head">
-        <h2>🔥 热门好物 <span class="sub">按浏览热度排序</span></h2>
-        <span class="more" @click="router.push({ path: '/market', query: { sort: 'hot' } })">查看更多 →</span>
-      </div>
-      <div class="grid">
-        <ProductCard v-for="p in hot" :key="p.id" :item="p" />
-      </div>
+      <template v-if="loading">
+        <div class="section-head">
+          <h2>🔥 热门好物 <span class="sub">按浏览热度排序</span></h2>
+        </div>
+        <div class="grid">
+          <div v-for="i in 8" :key="`sk-h-${i}`" class="sk-card">
+            <el-skeleton animated :rows="4" />
+          </div>
+        </div>
+      </template>
+      <template v-else>
+        <div class="section-head">
+          <h2>🔥 热门好物 <span class="sub">按浏览热度排序</span></h2>
+          <span class="more" @click="router.push({ path: '/market', query: { sort: 'hot' } })">查看更多 →</span>
+        </div>
+        <div class="grid">
+          <ProductCard v-for="p in hot" :key="p.id" :item="p" />
+        </div>
 
-      <!-- 最新 -->
-      <div class="section-head">
-        <h2>🆕 最新上架 <span class="sub">刚发布的宝贝</span></h2>
-        <span class="more" @click="router.push({ path: '/market', query: { sort: 'new' } })">查看更多 →</span>
-      </div>
-      <div class="grid">
-        <ProductCard v-for="p in latest" :key="p.id" :item="p" />
-      </div>
+        <!-- 最新 -->
+        <div class="section-head">
+          <h2>🆕 最新上架 <span class="sub">刚发布的宝贝</span></h2>
+          <span class="more" @click="router.push({ path: '/market', query: { sort: 'new' } })">查看更多 →</span>
+        </div>
+        <div class="grid">
+          <ProductCard v-for="p in latest" :key="p.id" :item="p" />
+        </div>
+      </template>
     </div>
   </div>
 </template>
@@ -84,23 +98,37 @@ const banners = [
 const categories = ref([])
 const hot = ref([])
 const latest = ref([])
+const loading = ref(true)
 const stats = reactive({ onSale: 0, completedOrders: 0, users: 0, gmv: 0 })
 
+function formatNum(v) {
+  const n = Number(v || 0)
+  if (!Number.isFinite(n)) return 0
+  return n.toLocaleString('zh-CN', { maximumFractionDigits: 0 })
+}
+
 onMounted(async () => {
-  try {
-    const [cats, hotRes, newRes, dash] = await Promise.all([
-      http.get('/categories'),
-      http.get('/products', { params: { sort: 'hot', pageSize: 8 } }),
-      http.get('/products', { params: { sort: 'new', pageSize: 4 } }),
-      http.get('/dashboard/overview').catch(() => null)
-    ])
-    categories.value = cats.list
-    hot.value = hotRes.list
-    latest.value = newRes.list
-    if (dash?.local) Object.assign(stats, dash.local)
-  } catch (e) {
-    ElMessage.error(e.message)
-  }
+  const results = await Promise.allSettled([
+    http.get('/categories'),
+    http.get('/products', { params: { sort: 'hot', pageSize: 8 } }),
+    http.get('/products', { params: { sort: 'new', pageSize: 4 } }),
+    http.get('/dashboard/overview')
+  ])
+  const [cats, hotRes, newRes, dash] = results
+  if (cats.status === 'fulfilled') categories.value = cats.value.list || []
+  if (hotRes.status === 'fulfilled') hot.value = hotRes.value.list || []
+  if (newRes.status === 'fulfilled') latest.value = newRes.value.list || []
+  if (dash.status === 'fulfilled' && dash.value?.local) Object.assign(stats, dash.value.local)
+
+  const failed = results.filter((r) => r.status === 'rejected')
+  if (failed.length) ElMessage.warning('部分内容加载失败，请稍后刷新重试')
+
+  loading.value = false
+  // 预加载轮播图，避免切换时白屏
+  banners.forEach((b) => {
+    const im = new Image()
+    im.src = b.img
+  })
 })
 </script>
 
@@ -127,6 +155,7 @@ onMounted(async () => {
 .cat-name { font-size: 13px; }
 
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.sk-card { background: #fff; border: 1px solid var(--sg-line); border-radius: 16px; padding: 14px; }
 
 @media (max-width: 960px) {
   .cat-grid { grid-template-columns: repeat(4, 1fr); }
