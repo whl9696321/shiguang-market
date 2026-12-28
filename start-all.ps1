@@ -246,7 +246,8 @@ if (-not $NoWeb) {
     } finally { Pop-Location }
   }
   if (Test-Path -LiteralPath $distIndex) {
-    $webOk = Start-ServiceIfNeeded -name 'web' -label 'web' -exe $node -argList @('node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort') -workDir $fdir -port 4173 -healthUrl 'http://127.0.0.1:4173/'
+    # 监听 0.0.0.0：本机 http://127.0.0.1:4173 照常用，同一局域网的同学/老师也能用 http://<本机IP>:4173 访问
+    $webOk = Start-ServiceIfNeeded -name 'web' -label 'web' -exe $node -argList @('node_modules/vite/bin/vite.js', 'preview', '--host', '0.0.0.0', '--port', '4173', '--strictPort') -workDir $fdir -port 4173 -healthUrl 'http://127.0.0.1:4173/'
     if (-not $webOk) { $failed = $true }
   } else {
     Write-Host '[fail] frontend/dist/index.html not found; web preview not started'

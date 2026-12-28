@@ -9,8 +9,9 @@ const proxy = {
 
 export default defineConfig({
   plugins: [vue()],
-  server: { port: 5173, proxy },
-  preview: { port: 4173, proxy },
+  // allowedHosts: true —— 允许通过局域网 IP 或内网穿透/隧道域名访问（默认只放行 localhost 和 IP）
+  server: { port: 5173, proxy, allowedHosts: true },
+  preview: { port: 4173, proxy, allowedHosts: true },
   build: {
     chunkSizeWarningLimit: 800,
     rollupOptions: {
