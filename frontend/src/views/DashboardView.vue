@@ -139,7 +139,7 @@ function initCharts() {
   charts.forEach((c) => c.dispose())
   charts = []
   const j = java.value
-  if (!j) return
+  if (!j || !lineRef.value || !pieRef.value || !barRef.value) return
 
   // 1. 近 7 日
   const line = echarts.init(lineRef.value)
@@ -220,6 +220,9 @@ function teardownResize() {
 async function loadData() {
   loading.value = true
   loadError.value = ''
+  charts.forEach((c) => c.dispose())
+  charts = []
+  teardownResize()
   try {
     const [st, ov] = await Promise.all([http.get('/services/status'), http.get('/dashboard/overview')])
     Object.assign(status, st)
@@ -227,9 +230,16 @@ async function loadData() {
     java.value = ov.java
     generatedAt.value = ov.generatedAt
     if (!ov.java) ElMessage.warning('Java 统计服务未启动，部分图表暂无数据（可运行 java-service 启动）')
+    // 先结束骨架屏，让图表容器真正渲染出来，再初始化 ECharts
+    loading.value = false
     await nextTick()
-    initCharts()
-    setupResize()
+    try {
+      initCharts()
+      setupResize()
+    } catch (chartErr) {
+      console.error('[dashboard] 图表渲染失败', chartErr)
+      ElMessage.warning(`图表渲染失败：${chartErr?.message || chartErr}`)
+    }
   } catch (e) {
     loadError.value = e.message
   } finally {
