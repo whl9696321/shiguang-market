@@ -50,6 +50,7 @@
             :disabled="submitting"
             :on-exceed="onExceed"
             :on-change="onChange"
+            :on-remove="onRemove"
           >
             <el-icon><Plus /></el-icon>
           </el-upload>
@@ -115,7 +116,22 @@ const rules = {
   price: [{ required: true, message: '请填写价格', trigger: 'change' }],
   location: [{ required: true, message: '请填写交易地点', trigger: 'blur' }],
   description: [{ required: true, message: '请写几句描述', trigger: 'blur' }],
-  images: [{ type: 'array', required: true, message: '至少上传一张图片', trigger: 'change' }]
+  images: [{ validator: validateImages, trigger: 'change' }]
+}
+
+// 图片不在 form 里单独存值，直接用 el-upload 的 fileList 校验，避免选了图仍报“至少上传一张图片”
+function validateImages(rule, value, callback) {
+  if (fileList.value.length) callback()
+  else callback(new Error('至少上传一张图片'))
+}
+
+function revalidateImages() {
+  try {
+    const r = formRef.value?.validateField('images')
+    if (r && typeof r.catch === 'function') r.catch(() => {})
+  } catch (e) {
+    /* 忽略校验失败 */
+  }
 }
 
 onMounted(async () => {
@@ -136,12 +152,21 @@ function onChange(file, list) {
   if (!raw.type || !raw.type.startsWith('image/')) {
     fileList.value = list.filter((f) => f.uid !== file.uid)
     ElMessage.error(`「${name}」不是图片文件，只能上传图片`)
+    revalidateImages()
     return
   }
   if (raw.size > MAX_IMG_SIZE) {
     fileList.value = list.filter((f) => f.uid !== file.uid)
     ElMessage.error(`「${name}」大小 ${(raw.size / 1024 / 1024).toFixed(1)}MB，单张图片不能超过 5MB`)
+    revalidateImages()
+    return
   }
+  revalidateImages()
+}
+
+function onRemove(file, list) {
+  fileList.value = list
+  revalidateImages()
 }
 
 function reset() {
