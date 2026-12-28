@@ -46,6 +46,7 @@
             list-type="picture-card"
             :auto-upload="false"
             :limit="6"
+            multiple
             accept="image/*"
             :disabled="submitting"
             :on-exceed="onExceed"

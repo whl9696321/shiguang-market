@@ -289,8 +289,9 @@ async function orderAction(row, action) {
   try {
     await http.patch(`/orders/${row.id}`, { action })
     ElMessage.success(action === 'complete' ? '交易完成 🎉' : '订单已取消')
+    // 订单状态变化会同时影响「我买到的」「我卖出的」和「我的发布」三份数据，统一强制刷新
     await refreshMe()
-    loadOrders(action === 'complete' ? 'buyer' : 'seller', true)
+    await Promise.all([loadOrders('buyer', true), loadOrders('seller', true), loadListed(true)])
   } catch (e) {
     ElMessage.error(e.message)
   }

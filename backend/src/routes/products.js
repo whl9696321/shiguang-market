@@ -244,9 +244,9 @@ router.delete('/:id', authRequired, (req, res) => {
   if (!p) return res.status(404).json({ message: '商品不存在' });
   if (p.user_id !== req.user.id) return res.status(403).json({ message: '只能删除自己发布的商品' });
 
-  /* 存在 pending（待确认）订单时拒绝删除；completed / cancelled 订单记录保留 */
-  const pending = db.prepare("SELECT COUNT(*) AS c FROM orders WHERE product_id = ? AND status = 'pending'").get(id).c;
-  if (pending > 0) return res.status(409).json({ message: '该商品还有待确认的订单，暂时不能删除，请先完成或取消订单' });
+  /* 只要存在订单（待确认 / 已完成 / 已取消）就拒绝删除：订单列表依赖商品标题与封面，删掉商品会让买卖双方的交易记录凭空消失 */
+  const orderCount = db.prepare('SELECT COUNT(*) AS c FROM orders WHERE product_id = ?').get(id).c;
+  if (orderCount > 0) return res.status(409).json({ message: '该商品已有订单记录，为保留双方交易记录不能删除' });
 
   const imgs = db.prepare('SELECT url FROM product_images WHERE product_id = ?').all(id).map((r) => r.url);
 
