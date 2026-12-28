@@ -2,6 +2,8 @@
 
 纯 JDK `com.sun.net.httpserver.HttpServer` + sqlite-jdbc，直连 SQLite（优先只读模式），默认端口 **8002**。
 
+> 注意：项目主后端已由 Java 实现（见 `../backend/README.md`，端口 3000，是唯一写库服务）；本服务**不再承担主后端角色**，仅在 8002 对同一个 SQLite 文件做只读统计聚合，供看板 `/api/dashboard/overview` 调用。
+
 ## 编译
 
 ```powershell

@@ -3,6 +3,7 @@ node_modules/
 
 # build output
 frontend/dist/
+backend/out/
 java-service/out/
 asm/verify.exe
 
@@ -17,8 +18,13 @@ backend/uploads/*
 __pycache__/
 *.pyc
 
-# local scripts / os
+# test / local temp products (临时库、临时上传目录、QA 编译产物)
 .run/
+.run/test/
+tests/.run/
+tests/*.tmp
+
+# local scripts / os
 .DS_Store
 Thumbs.db
 # PPT build QA renders

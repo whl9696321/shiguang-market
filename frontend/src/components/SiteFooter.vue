@@ -6,7 +6,7 @@
         <span>拾光集市 · 让每一件闲置都被看见</span>
       </div>
       <div class="row2">
-        技术栈：Vue 3 + Vite + Element Plus + ECharts ｜ Node.js (Express) 主后端 ｜ Python (Pillow) 推荐与图像服务 ｜ Java (HttpServer + sqlite-jdbc) 统计服务 ｜ x86-64 汇编校验码 ｜ SQLite
+        技术栈：Vue 3 + Vite + Element Plus + ECharts ｜ Java 主后端（HttpServer + sqlite-jdbc） ｜ Python（Pillow）推荐与图像服务 ｜ Java 统计服务 ｜ x86-64 汇编校验码 ｜ 微信 / 支付宝模拟扫码支付 ｜ SQLite
       </div>
       <div class="row3">课程设计演示项目 · 2026</div>
     </div>

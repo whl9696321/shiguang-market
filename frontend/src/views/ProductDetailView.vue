@@ -160,16 +160,71 @@
       <ProductCard v-for="p in similar" :key="p.id" :item="p" show-reason />
     </div>
     <el-empty v-else :image-src="emptyImg" :image-size="80" description="暂时没有相似推荐" />
+
+    <!-- 支付方式选择弹窗 -->
+    <el-dialog v-model="payMethodVisible" title="选择支付方式" width="400px" align-center>
+      <div class="pay-methods">
+        <button
+          type="button"
+          class="pm-card"
+          :class="{ active: payMethod === 'wechat' }"
+          @click="payMethod = 'wechat'"
+        >
+          <span class="pm-icon wechat">微</span>
+          <span class="pm-info">
+            <b>微信支付</b>
+            <span class="muted small">推荐使用微信扫码付款</span>
+          </span>
+          <el-icon v-if="payMethod === 'wechat'" class="pm-check"><CircleCheckFilled /></el-icon>
+        </button>
+        <button
+          type="button"
+          class="pm-card"
+          :class="{ active: payMethod === 'alipay' }"
+          @click="payMethod = 'alipay'"
+        >
+          <span class="pm-icon alipay">支</span>
+          <span class="pm-info">
+            <b>支付宝</b>
+            <span class="muted small">使用支付宝扫码付款</span>
+          </span>
+          <el-icon v-if="payMethod === 'alipay'" class="pm-check"><CircleCheckFilled /></el-icon>
+        </button>
+      </div>
+      <template #footer>
+        <el-button @click="payMethodVisible = false">再想想</el-button>
+        <el-button type="primary" :loading="buying" @click="createOrder">确认下单</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 扫码支付弹窗 -->
+    <el-dialog
+      v-model="payDialogVisible"
+      width="420px"
+      :close-on-click-modal="false"
+      align-center
+      @closed="onPayDialogClosed"
+    >
+      <PaymentDialog
+        v-if="paymentData"
+        :payment="paymentData"
+        @expired="onPayExpired"
+        @go-profile="goProfile"
+        @browse="goBrowse"
+      />
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
+import { CircleCheckFilled } from '@element-plus/icons-vue'
 import http from '../api/http'
 import { useUserStore } from '../stores/user'
 import ProductCard from '../components/ProductCard.vue'
+import PaymentDialog from '../components/PaymentDialog.vue'
 import emptyImg from '../assets/empty.svg'
 import defaultAvatar from '../assets/default-avatar.svg'
 
@@ -193,6 +248,10 @@ const buying = ref(false)
 const favLoading = ref(false)
 const loading = ref(true)
 const loadError = ref('')
+const payMethodVisible = ref(false)
+const payMethod = ref('wechat')
+const payDialogVisible = ref(false)
+const paymentData = ref(null)
 
 // 竞态保护：自增序号，旧请求晚到不得覆盖新状态
 const reqSeq = ref(0)
@@ -292,28 +351,50 @@ async function toggleFavorite() {
   }
 }
 
-async function buy() {
+function buy() {
   if (!userStore.isLogin) return goLogin()
   if (buying.value) return // 防止重复点击
-  try {
-    await ElMessageBox.confirm(`确认以 ¥${formatPrice(product.value.price)} 下单「${product.value.title}」吗？下单后商品会为你预留，可在个人中心确认收货或取消。`, '确认下单', {
-      confirmButtonText: '确认下单',
-      cancelButtonText: '再想想',
-      type: 'warning'
-    })
-  } catch {
-    return
-  }
+  payMethod.value = 'wechat'
+  payMethodVisible.value = true
+}
+
+async function createOrder() {
+  if (buying.value) return
   buying.value = true
   try {
-    await http.post('/orders', { product_id: product.value.id })
-    ElMessage.success('下单成功！去「个人中心 → 我买到的」查看订单')
-    await load() // 刷新商品状态与订单信息
+    const d = await http.post('/orders', {
+      product_id: product.value.id,
+      pay_method: payMethod.value
+    })
+    paymentData.value = d.payment
+    payMethodVisible.value = false
+    payDialogVisible.value = true
   } catch (e) {
     ElMessage.error(e.message)
   } finally {
     buying.value = false
   }
+}
+
+// 支付弹窗关闭后刷新商品状态（预订/在售/已售出等）
+function onPayDialogClosed() {
+  paymentData.value = null
+  load()
+}
+
+// 支付过期或取消后，商品已重新上架，刷新详情页
+function onPayExpired() {
+  load()
+}
+
+function goProfile() {
+  payDialogVisible.value = false
+  router.push({ path: '/me', query: { tab: 'buyer' } })
+}
+
+function goBrowse() {
+  payDialogVisible.value = false
+  router.push('/market')
 }
 
 async function sendMessage() {
@@ -380,6 +461,39 @@ async function genVerify() {
 
 .actions { display: flex; gap: 12px; margin: 14px 0; }
 .actions .el-button { min-width: 130px; }
+
+.pay-methods { display: flex; flex-direction: column; gap: 12px; }
+.pm-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1.5px solid var(--sg-line);
+  border-radius: 14px;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  transition: border-color .15s, background .15s;
+}
+.pm-card.active { border-color: var(--sg-green); background: var(--sg-green-light); }
+.pm-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 18px;
+  flex: none;
+}
+.pm-icon.wechat { background: var(--sg-green); color: #fff; }
+.pm-icon.alipay { background: #1d5f9e; color: #fff; }
+.pm-info { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.pm-info b { font-size: 15px; }
+.pm-check { color: var(--sg-green); font-size: 20px; }
 
 .asm-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #f2f7ff; border: 1px dashed #b9d2f5; border-radius: 12px; padding: 12px 14px; }
 .asm-left { display: flex; gap: 10px; align-items: center; color: #2b5f9e; }

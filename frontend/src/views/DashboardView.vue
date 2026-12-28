@@ -1,11 +1,11 @@
 <template>
   <div class="page dash">
     <div class="section-head" style="margin-top: 4px">
-      <h2>📊 平台数据看板 <span class="sub">Node 主后端聚合 · Java 统计服务直连 SQLite</span></h2>
+      <h2>📊 平台数据看板 <span class="sub">Java 主后端聚合 · Java 统计服务直连 SQLite</span></h2>
       <div class="services">
-        <span class="svc" :class="svcClass(status.node)"><i></i>Node 主后端</span>
+        <span class="svc" :class="svcClass(status.backend)"><i></i>Java 主后端</span>
         <span class="svc" :class="svcClass(status.python)"><i></i>Python 推荐/图像</span>
-        <span class="svc" :class="svcClass(status.java)"><i></i>Java 统计</span>
+        <span class="svc" :class="svcClass(status.java)"><i></i>Java 统计服务</span>
         <span class="svc" :class="svcClass(status.asm === 'ready' ? 'online' : 'offline')"><i></i>x86-64 汇编</span>
       </div>
     </div>
@@ -64,10 +64,10 @@
           <el-empty v-else :image-size="60" description="暂无数据" />
         </div>
         <div class="panel chart-card wide">
-          <h3>原始汇总（Node 本地统计 / Java 统计服务）</h3>
+          <h3>原始汇总（Java 本地 SQL / Java 统计服务）</h3>
           <div class="raw-grid">
             <div class="raw-card">
-              <h4>Node 主后端 · 本地 SQL 统计</h4>
+              <h4>Java 主后端 · 本地 SQL 统计</h4>
               <pre>{{ pretty(local) }}</pre>
             </div>
             <div class="raw-card">
@@ -77,7 +77,7 @@
           </div>
         </div>
       </div>
-      <p class="muted foot-note">数据生成时间：{{ generatedAt }} · 本页由 Vue3 + ECharts 渲染，接口 <code>GET /api/dashboard/overview</code>（Node 聚合 Java 服务）</p>
+      <p class="muted foot-note">数据生成时间：{{ generatedAt }} · 本页由 Vue3 + ECharts 渲染，接口 <code>GET /api/dashboard/overview</code>（Java 主后端聚合 Java 服务）</p>
     </template>
   </div>
 </template>
@@ -94,7 +94,7 @@ import http from '../api/http'
 
 echarts.use([BarChart, LineChart, PieChart, GridComponent, TooltipComponent, LegendComponent, CanvasRenderer])
 
-const status = reactive({ node: 'offline', python: 'offline', java: 'offline', asm: 'missing' })
+const status = reactive({ backend: 'offline', python: 'offline', java: 'offline', asm: 'missing' })
 const local = ref(null)
 const java = ref(null)
 const generatedAt = ref('')

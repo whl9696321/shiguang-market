@@ -1,4 +1,7 @@
 # Shiguang Market - one click start all services
+# 链路：Python 8001 -> Java 统计 8002 -> Java 主后端 3000 -> 前端预览 4173
+# 注意：Node.js 仅作为前端 Vite 构建/预览工具，不再运行任何后端服务。
+#
 # Usage: powershell -ExecutionPolicy Bypass -File .\start-all.ps1 [-Rebuild] [-NoWeb] [-TimeoutSec 30]
 param(
   [switch]$Rebuild,
@@ -18,44 +21,17 @@ function First-Existing([string[]]$paths) {
 
 $bdir = Join-Path $root 'backend'
 
-# Node: prefer an interpreter that can actually load the compiled better-sqlite3 binding
-# (a machine may have several Node versions; the native module matches only one ABI).
+# Node: 仅用于前端 vite build / preview（不再校验后端 better-sqlite3 原生模块）
 $nodeCandidates = @()
 if ($env:SHIGUANG_NODE) { $nodeCandidates += $env:SHIGUANG_NODE }
 $nodeCandidates += @(Get-Command node.exe -ErrorAction SilentlyContinue | Where-Object { $_.Source } | ForEach-Object { $_.Source })
 $nodeCandidates = @($nodeCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique)
-$hasSqliteDep = Test-Path -LiteralPath (Join-Path $bdir 'node_modules\better-sqlite3')
 $node = $null
-$nodeFallback = $null
 foreach ($cand in $nodeCandidates) {
-  try { $v = & $cand -v 2>$null } catch { continue }
-  if ($LASTEXITCODE -ne 0) { continue }
-  if (-not $nodeFallback) { $nodeFallback = $cand }
-  if ($hasSqliteDep) {
-    Push-Location $bdir
-    try { & $cand -e "const D=require('better-sqlite3'); new D(':memory:').close()" 2>$null | Out-Null; $sqliteOk = ($LASTEXITCODE -eq 0) } finally { Pop-Location }
-    if ($sqliteOk) { $node = $cand; break }
-  } else { $node = $cand; break }
+  try { & $cand -v 2>$null | Out-Null; if ($LASTEXITCODE -eq 0) { $node = $cand; break } } catch { continue }
 }
-if (-not $node) { $node = $nodeFallback }
-if (-not $node) { Write-Host '[error] node.exe not found. Install Node.js 20+ or set SHIGUANG_NODE.'; exit 1 }
-if ($hasSqliteDep -and -not $node) { Write-Host '[error] better-sqlite3 cannot be loaded.'; exit 1 }
+if (-not $node) { Write-Host '[error] node.exe not found. Install Node.js 20+ or set SHIGUANG_NODE (only needed for the frontend Vite build/preview).'; exit 1 }
 $nodeVer = (& $node -v 2>$null)
-if ($hasSqliteDep) {
-  Push-Location $bdir
-  try { & $node -e "const D=require('better-sqlite3'); new D(':memory:').close()" 2>$null | Out-Null; $sqliteOk = ($LASTEXITCODE -eq 0) } finally { Pop-Location }
-  if (-not $sqliteOk) {
-    $nodeNpm = First-Existing @((Join-Path (Split-Path -Parent $node) 'npm.cmd'), (Get-Command npm.cmd -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }))
-    if ($nodeNpm) {
-      Write-Host ("[fix] rebuilding better-sqlite3 for Node {0} ..." -f $nodeVer)
-      Push-Location $bdir
-      try { & $nodeNpm rebuild better-sqlite3 --no-audit --no-fund 2>$null | Out-Null } finally { Pop-Location }
-      Push-Location $bdir
-      try { & $node -e "const D=require('better-sqlite3'); new D(':memory:').close()" 2>$null | Out-Null; $sqliteOk = ($LASTEXITCODE -eq 0) } finally { Pop-Location }
-    }
-    if (-not $sqliteOk) { Write-Host ("[error] better-sqlite3 is not built for Node {0} ({1}). Run 'npm rebuild better-sqlite3' in backend/." -f $nodeVer, $node); exit 1 }
-  }
-}
 
 $py = $null
 $pillowOk = $false
@@ -89,6 +65,7 @@ if (-not $pillowOk) {
   exit 1
 }
 
+# Java / javac：优先环境变量 SHIGUANG_JAVA / SHIGUANG_JAVAC，其次本机 JDK27，最后 PATH
 $java = $env:SHIGUANG_JAVA
 if (-not ($java -and (Test-Path -LiteralPath $java))) {
   $java = First-Existing @((Join-Path $env:USERPROFILE '.jdks\openjdk-27\bin\java.exe'), (Get-Command java.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }))
@@ -141,14 +118,14 @@ $script:results = @()
 function Start-ServiceIfNeeded([string]$name, [string]$label, [string]$exe, [string[]]$argList, [string]$workDir, [int]$port, [string]$healthUrl) {
   if (Test-Url $healthUrl) {
     $owner = Get-ListenPid $port
-    Write-Host ("[skip] {0,-6} already healthy on port {1} (pid {2})" -f $label, $port, $owner)
+    Write-Host ("[skip] {0,-12} already healthy on port {1} (pid {2})" -f $label, $port, $owner)
     $script:results += [pscustomobject]@{ Service = $label; Url = $healthUrl; Status = 'already-running'; Pid = $owner }
     return $true
   }
   $owner = Get-ListenPid $port
   if ($owner) {
     $pname = (Get-Process -Id $owner -ErrorAction SilentlyContinue).ProcessName
-    Write-Host ("[fail] {0,-6} port {1} is already used by pid {2} ({3}); stop it first" -f $label, $port, $owner, $pname)
+    Write-Host ("[fail] {0,-12} port {1} is already used by pid {2} ({3}); stop it first" -f $label, $port, $owner, $pname)
     $script:results += [pscustomobject]@{ Service = $label; Url = $healthUrl; Status = 'port-in-use'; Pid = $owner }
     return $false
   }
@@ -157,19 +134,20 @@ function Start-ServiceIfNeeded([string]$name, [string]$label, [string]$exe, [str
   $proc = Start-Process -FilePath $exe -ArgumentList $argList -WorkingDirectory $workDir -WindowStyle Hidden -PassThru -RedirectStandardOutput $outLog -RedirectStandardError $errLog
   Set-Content -Path (Join-Path $runDir "$name.pid") -Value $proc.Id -Encoding ascii
   if (Wait-Url $healthUrl $TimeoutSec) {
-    Write-Host ("[ok]   {0,-6} started on port {1} (pid {2})" -f $label, $port, $proc.Id)
+    Write-Host ("[ok]   {0,-12} started on port {1} (pid {2})" -f $label, $port, $proc.Id)
     $script:results += [pscustomobject]@{ Service = $label; Url = $healthUrl; Status = 'started'; Pid = $proc.Id }
     return $true
   }
-  Write-Host ("[fail] {0,-6} did not become healthy within {1}s (pid {2})" -f $label, $TimeoutSec, $proc.Id)
+  Write-Host ("[fail] {0,-12} did not become healthy within {1}s (pid {2})" -f $label, $TimeoutSec, $proc.Id)
   Show-LogTail $name
   $script:results += [pscustomobject]@{ Service = $label; Url = $healthUrl; Status = 'unhealthy'; Pid = $proc.Id }
   return $false
 }
 
 $failed = $false
-Write-Host ("[tool] node {0}  {1}" -f $nodeVer, $node)
+Write-Host ("[tool] node {0}  {1}  (frontend build/preview only)" -f $nodeVer, $node)
 Write-Host ("[tool] python  {0}" -f $py)
+Write-Host ("[tool] java    {0}" -f $java)
 
 # ---------- 1. Python image / recommend service :8001 ----------
 $pyOk = Start-ServiceIfNeeded -name 'py' -label 'python' -exe $py -argList @('service.py') -workDir (Join-Path $root 'py-service') -port 8001 -healthUrl 'http://127.0.0.1:8001/health'
@@ -194,22 +172,53 @@ if (-not (Test-Url 'http://127.0.0.1:8002/health')) {
     }
   }
 }
-$javaOk = Start-ServiceIfNeeded -name 'java' -label 'java' -exe $java -argList @('-Dfile.encoding=UTF-8', '-cp', 'out;lib/sqlite-jdbc-3.55.0.0.jar;lib/slf4j-api-2.0.16.jar;lib/slf4j-nop-2.0.16.jar', 'StatsServer') -workDir (Join-Path $root 'java-service') -port 8002 -healthUrl 'http://127.0.0.1:8002/health'
+$statsDb = Join-Path $bdir 'data\market.db'
+$javaOk = Start-ServiceIfNeeded -name 'java' -label 'java' -exe $java -argList @('-Dfile.encoding=UTF-8', '-Dport=8002', "-Ddb.path=$statsDb", '-cp', 'out;lib/sqlite-jdbc-3.55.0.0.jar;lib/slf4j-api-2.0.16.jar;lib/slf4j-nop-2.0.16.jar', 'StatsServer') -workDir (Join-Path $root 'java-service') -port 8002 -healthUrl 'http://127.0.0.1:8002/health'
 if (-not $javaOk) { $failed = $true }
 
-# ---------- 3. Node backend :3000 (seed database on first run) ----------
-if (-not (Test-Path -LiteralPath (Join-Path $bdir 'node_modules'))) {
-  if ($npm) { Write-Host '[build] installing backend dependencies...'; Push-Location $bdir; try { & $npm install --no-audit --no-fund } finally { Pop-Location } }
-  else { Write-Host '[error] backend/node_modules is missing and npm.cmd was not found.'; $failed = $true }
+# ---------- 3. Java main backend :3000 ----------
+# 3.1 编译主后端（源码比 class 新，或 -Rebuild，或 out 缺失时重新编译）
+$backendOut = Join-Path $bdir 'out'
+$srcFiles = @(Get-ChildItem -LiteralPath (Join-Path $bdir 'src') -Recurse -Filter '*.java' -ErrorAction SilentlyContinue)
+$outFiles = @(Get-ChildItem -LiteralPath $backendOut -Recurse -Filter '*.class' -ErrorAction SilentlyContinue)
+$needCompile = $Rebuild -or ($outFiles.Count -eq 0)
+if (-not $needCompile -and $srcFiles.Count -gt 0 -and $outFiles.Count -gt 0) {
+  $newestSrc = ($srcFiles | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).LastWriteTimeUtc
+  $newestOut = ($outFiles | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).LastWriteTimeUtc
+  $needCompile = $newestSrc -gt $newestOut
 }
-if (-not (Test-Path -LiteralPath (Join-Path $bdir 'data\market.db'))) {
+if ($needCompile) {
+  Write-Host '[build] compiling Java main backend (backend/build.ps1)...'
+  if ($javac) { & (Join-Path $bdir 'build.ps1') -Javac $javac }
+  else { & (Join-Path $bdir 'build.ps1') }
+  if ($LASTEXITCODE -ne 0) { Write-Host '[error] Java main backend build failed.'; $failed = $true }
+}
+
+# 3.2 首次无数据库时先运行 com.shiguang.Seed 写入演示数据
+$dbFile = Join-Path $bdir 'data\market.db'
+$uploadDir = Join-Path $bdir 'uploads'
+$mainProps = @(
+  '-Dfile.encoding=UTF-8',
+  '-Dsg.port=3000',
+  "-Dsg.db=$dbFile",
+  "-Dsg.upload=$uploadDir",
+  '-Dsg.pyUrl=http://127.0.0.1:8001',
+  '-Dsg.javaUrl=http://127.0.0.1:8002',
+  "-Dsg.root=$root"
+)
+if (-not (Test-Path -LiteralPath $dbFile)) {
   if (-not $pyOk) { Write-Host '[warn] database missing but python service is down; seeding may store empty theme colors.' }
-  Write-Host '[build] first run: seeding demo data (about 10s)...'
+  Write-Host '[build] first run: seeding demo data via com.shiguang.Seed ...'
   Push-Location $bdir
-  try { & $node 'src/seed.js'; if ($LASTEXITCODE -ne 0) { Write-Host '[error] seed failed'; $failed = $true } } finally { Pop-Location }
+  try {
+    & $java @mainProps -cp 'out;lib/*' com.shiguang.Seed
+    if ($LASTEXITCODE -ne 0) { Write-Host '[error] seed failed'; $failed = $true }
+  } finally { Pop-Location }
 }
-$nodeOk = Start-ServiceIfNeeded -name 'node' -label 'node' -exe $node -argList @('src/index.js') -workDir $bdir -port 3000 -healthUrl 'http://127.0.0.1:3000/api/health'
-if (-not $nodeOk) { $failed = $true }
+
+# 3.3 启动 Java 主后端（pid: .run\java-backend.pid，日志: .run\java-backend.*.log）
+$backendOk = Start-ServiceIfNeeded -name 'java-backend' -label 'java-backend' -exe $java -argList (@($mainProps) + @('-cp', 'out;lib/*', 'com.shiguang.Main')) -workDir $bdir -port 3000 -healthUrl 'http://127.0.0.1:3000/api/health'
+if (-not $backendOk) { $failed = $true }
 
 # ---------- 4. Frontend preview :4173 (build dist when missing / stale) ----------
 if (-not $NoWeb) {
@@ -219,6 +228,8 @@ if (-not $NoWeb) {
     if ($npm) { Write-Host '[build] installing frontend dependencies...'; Push-Location $fdir; try { & $npm install --no-audit --no-fund } finally { Pop-Location } }
     else { Write-Host '[error] frontend/node_modules is missing and npm.cmd was not found.'; $failed = $true }
   }
+  # 前端代理目标默认指向 Java 主后端 3000（可通过 VITE_API_TARGET 覆盖）
+  if (-not $env:VITE_API_TARGET) { $env:VITE_API_TARGET = 'http://127.0.0.1:3000' }
   $needBuild = $Rebuild -or (-not (Test-Path -LiteralPath $distIndex))
   if (-not $needBuild) {
     $distTime = (Get-Item -LiteralPath $distIndex).LastWriteTimeUtc
@@ -247,7 +258,7 @@ if (-not $NoWeb) {
 Write-Host ''
 Write-Host '=== Shiguang Market services ==='
 foreach ($r in $script:results) {
-  Write-Host ("{0,-6} {1,-44} {2,-16} pid {3}" -f $r.Service, $r.Url, $r.Status, $r.Pid)
+  Write-Host ("{0,-12} {1,-44} {2,-16} pid {3}" -f $r.Service, $r.Url, $r.Status, $r.Pid)
 }
 if ($failed) {
   Write-Host ''

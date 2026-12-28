@@ -77,12 +77,22 @@
                   </template>
                 </el-table-column>
                 <el-table-column label="价格" width="100"><template #default="{ row }"><span class="price">¥{{ row.price }}</span></template></el-table-column>
-                <el-table-column label="状态" width="100">
-                  <template #default="{ row }"><el-tag :type="orderType[row.status]" round size="small">{{ orderText[row.status] }}</el-tag></template>
-                </el-table-column>
-                <el-table-column label="操作" width="190" fixed="right">
+                <el-table-column label="状态" width="130">
                   <template #default="{ row }">
-                    <template v-if="row.status === 'pending'">
+                    <el-tag :type="orderType[displayStatus(row)]" round size="small">{{ orderText[displayStatus(row)] }}</el-tag>
+                    <div v-if="row.status === 'pending_payment' && !isClosed(row)" class="countdown" :class="{ expired: remainingSeconds(row) <= 0 }">
+                      <el-icon><Clock /></el-icon> {{ fmtCountdown(remainingSeconds(row)) }}
+                      <span v-if="methodText(row)" class="muted"> · {{ methodText(row) }}</span>
+                    </div>
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="230" fixed="right">
+                  <template #default="{ row }">
+                    <template v-if="row.status === 'pending_payment' && !isClosed(row)">
+                      <el-button size="small" type="primary" round @click="goPay(row)">去支付</el-button>
+                      <el-button size="small" round @click="orderAction(row, 'cancel')">取消订单</el-button>
+                    </template>
+                    <template v-else-if="row.status === 'pending'">
                       <el-button size="small" type="primary" round @click="orderAction(row, 'complete')">确认收货</el-button>
                       <el-button size="small" round @click="orderAction(row, 'cancel')">取消</el-button>
                     </template>
@@ -109,12 +119,17 @@
                   </template>
                 </el-table-column>
                 <el-table-column label="价格" width="100"><template #default="{ row }"><span class="price">¥{{ row.price }}</span></template></el-table-column>
-                <el-table-column label="状态" width="100">
-                  <template #default="{ row }"><el-tag :type="orderType[row.status]" round size="small">{{ orderText[row.status] }}</el-tag></template>
+                <el-table-column label="状态" width="130">
+                  <template #default="{ row }">
+                    <el-tag :type="orderType[displayStatus(row)]" round size="small">{{ orderText[displayStatus(row)] }}</el-tag>
+                    <div v-if="row.status === 'pending_payment' && !isClosed(row)" class="countdown" :class="{ expired: remainingSeconds(row) <= 0 }">
+                      <el-icon><Clock /></el-icon> {{ fmtCountdown(remainingSeconds(row)) }}
+                    </div>
+                  </template>
                 </el-table-column>
                 <el-table-column label="操作" width="140" fixed="right">
                   <template #default="{ row }">
-                    <el-button v-if="row.status === 'pending'" size="small" round @click="orderAction(row, 'cancel')">取消订单</el-button>
+                    <el-button v-if="(row.status === 'pending_payment' && !isClosed(row)) || row.status === 'pending'" size="small" round @click="orderAction(row, 'cancel')">取消订单</el-button>
                     <span v-else class="muted small">—</span>
                   </template>
                 </el-table-column>
@@ -159,8 +174,8 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import http from '../api/http'
 import { useUserStore } from '../stores/user'
@@ -169,11 +184,15 @@ import defaultAvatar from '../assets/default-avatar.svg'
 import emptyImg from '../assets/empty.svg'
 
 const router = useRouter()
+const route = useRoute()
 const userStore = useUserStore()
 const user = ref(userStore.user)
 const stats = ref({ listed: 0, onSale: 0, bought: 0, sold: 0, favorites: 0 })
 
-const tab = ref('listed')
+const validTabs = ['listed', 'buyer', 'seller', 'fav']
+const initialTab = validTabs.includes(route.query.tab) ? route.query.tab : 'listed'
+
+const tab = ref(initialTab)
 const listed = ref([])
 const buyOrders = ref([])
 const sellOrders = ref([])
@@ -184,8 +203,109 @@ const booting = ref(true)
 
 const statusText = { on_sale: '在售', reserved: '已被预订', sold: '已售出' }
 const statusType = { on_sale: 'success', reserved: 'warning', sold: 'info' }
-const orderText = { pending: '待确认', completed: '已完成', cancelled: '已取消' }
-const orderType = { pending: 'warning', completed: 'success', cancelled: 'info' }
+const orderText = { pending_payment: '待支付', pending: '待确认收货', completed: '已完成', cancelled: '已取消' }
+const orderType = { pending_payment: 'danger', pending: 'warning', completed: 'success', cancelled: 'info' }
+const payMethodText = { wechat: '微信支付', alipay: '支付宝' }
+
+function methodText(row) {
+  return payMethodText[row.pay_method || row.payment_provider] || ''
+}
+
+// 支付记录已过期/关闭（极端情况下订单状态可能仍为 pending_payment）
+function isClosed(row) {
+  return row.payment_status === 'expired' || row.payment_status === 'closed'
+}
+
+// 展示状态：以 row.status 为主；支付记录已 expired/closed 时兜底按“已取消”显示
+function displayStatus(row) {
+  if (row.status === 'pending_payment' && isClosed(row)) return 'cancelled'
+  return row.status
+}
+
+/* ---------- 支付倒计时与待支付轮询 ---------- */
+const now = ref(Date.now())
+let secondTimer = null
+let expireTimer = null
+let pollTimer = null
+
+function remainingSeconds(row) {
+  if (row.status !== 'pending_payment' || isClosed(row) || !row.payment_expires_at) return 0
+  return Math.max(0, Math.ceil((row.payment_expires_at - now.value) / 1000))
+}
+
+function fmtCountdown(sec) {
+  const m = Math.floor(sec / 60)
+  const s = sec % 60
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+function hasPendingPayment(rows) {
+  return rows.some((r) => r.status === 'pending_payment' && !isClosed(r))
+}
+
+function activeRows() {
+  return tab.value === 'buyer' ? buyOrders.value : sellOrders.value
+}
+
+function clearExpireTimer() {
+  if (expireTimer) { clearTimeout(expireTimer); expireTimer = null }
+}
+
+function stopOrderTimers() {
+  if (secondTimer) { clearInterval(secondTimer); secondTimer = null }
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null }
+  clearExpireTimer()
+}
+
+async function refreshActiveOrders() {
+  const role = tab.value
+  if (role !== 'buyer' && role !== 'seller') return
+  try {
+    await loadOrders(role, true)
+    await refreshMe()
+  } catch (e) {
+    ElMessage.error(e.message)
+  }
+  ensureOrderTimers()
+}
+
+function ensureOrderTimers() {
+  const active = tab.value === 'buyer' || tab.value === 'seller'
+  if (!active || !hasPendingPayment(activeRows())) { stopOrderTimers(); return }
+
+  // 每秒刷新本地时钟，仅用于驱动倒计时显示
+  if (!secondTimer) {
+    secondTimer = setInterval(() => { now.value = Date.now() }, 1000)
+  }
+
+  // 取最近一笔待支付订单的到期时刻，到期后约 1200ms 再强制刷新（留足后端 expireOverdue 惰性过期余量）
+  clearExpireTimer()
+  const pending = activeRows().filter((r) => r.status === 'pending_payment' && !isClosed(r) && r.payment_expires_at)
+  if (pending.length) {
+    const nearest = Math.min(...pending.map((r) => r.payment_expires_at))
+    const delay = Math.max(1200, nearest - Date.now() + 1200)
+    expireTimer = setTimeout(() => {
+      expireTimer = null
+      refreshActiveOrders()
+    }, delay)
+  }
+
+  // 15 秒兜底轮询：避免一次性刷新遗漏
+  if (!pollTimer) {
+    pollTimer = setInterval(() => {
+      if (!hasPendingPayment(activeRows())) { stopOrderTimers(); return }
+      refreshActiveOrders()
+    }, 15000)
+  }
+}
+
+function goPay(row) {
+  if (!row.payment_qr_token) {
+    ElMessage.warning('支付链接已失效，请重新下单')
+    return
+  }
+  router.push(`/pay/${row.payment_qr_token}`)
+}
 
 const avatarSrc = computed(() => user.value?.avatar || defaultAvatar)
 
@@ -219,6 +339,7 @@ async function loadOrders(role, force = false) {
     if (role === 'buyer') buyOrders.value = list
     else sellOrders.value = list
     loaded[role] = true
+    ensureOrderTimers()
   } catch (e) {
     ElMessage.error(e.message)
   } finally {
@@ -250,6 +371,7 @@ function onTab(name) {
   else if (name === 'buyer') loadOrders('buyer')
   else if (name === 'seller') loadOrders('seller')
   else if (name === 'fav') loadFavs()
+  ensureOrderTimers()
 }
 
 async function setStatus(row, status) {
@@ -292,6 +414,7 @@ async function orderAction(row, action) {
     // 订单状态变化会同时影响「我买到的」「我卖出的」和「我的发布」三份数据，统一强制刷新
     await refreshMe()
     await Promise.all([loadOrders('buyer', true), loadOrders('seller', true), loadListed(true)])
+    ensureOrderTimers()
   } catch (e) {
     ElMessage.error(e.message)
   }
@@ -352,7 +475,12 @@ onMounted(async () => {
     await Promise.all([loadListed(true), loadOrders('buyer', true), loadOrders('seller', true), loadFavs(true)])
   } finally {
     booting.value = false
+    ensureOrderTimers()
   }
+})
+
+onBeforeUnmount(() => {
+  stopOrderTimers()
 })
 </script>
 
@@ -375,6 +503,9 @@ onMounted(async () => {
 .p-cell { display: flex; align-items: center; gap: 12px; cursor: pointer; }
 .p-cover { width: 62px; height: 46px; border-radius: 8px; object-fit: cover; background: #eef2ee; }
 .p-title { font-size: 14px; }
+.countdown { margin-top: 4px; font-size: 12px; color: #b07a10; display: flex; align-items: center; gap: 4px; }
+.countdown.expired { color: #e06a5a; }
+.countdown .muted { color: var(--sg-muted); }
 .small { font-size: 12px; }
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
 @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, 1fr); } }

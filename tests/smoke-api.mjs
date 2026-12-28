@@ -5,7 +5,7 @@
  *   BASE_URL=http://127.0.0.1:3199 node tests/smoke-api.mjs
  *
  * 覆盖：健康检查 / 分类 / 商品列表（分页、关键字、分类、排序、pageSize 上限）/ 商品详情 /
- * 汇编校验码 / 登录与鉴权 / 收藏 / 留言 / 下单-预留-取消全流程 / 看板 / 服务状态 / 404。
+ * 汇编校验码 / 登录与鉴权 / 收藏 / 留言 / 下单-待支付-模拟支付-取消全流程 / 看板 / 服务状态 / 404。
  * 单个用例打印 PASS/FAIL；任一失败则进程退出码 1。
  */
 
@@ -180,7 +180,7 @@ async function main() {
     console.log('SKIP  留言：当前无可测的他人在售商品');
   }
 
-  /* ---------- 9. 订单流程：下单 → reserved → 买家订单列表 → 取消 → 恢复 on_sale ---------- */
+  /* ---------- 9. 订单流程：下单 → pending_payment/预留 → mock-pay → pending → 取消 → 恢复 on_sale ---------- */
   if (favTarget) {
     // 9.1 非法：买自己的商品（若 demo 有自己发布的商品）
     if (myOwn.length > 0) {
@@ -195,11 +195,21 @@ async function main() {
     const buyMissing = await req('POST', '/api/orders', { token, body: { product_id: 999999 } });
     check('对不存在商品下单返回 404', buyMissing.status === 404, `status=${buyMissing.status}`);
 
-    // 9.3 正常下单
-    const orderRes = await req('POST', '/api/orders', { token, body: { product_id: favTarget.id } });
+    // 9.3 正常下单（微信支付）
+    const orderRes = await req('POST', '/api/orders', { token, body: { product_id: favTarget.id, pay_method: 'wechat' } });
     check('POST /api/orders 201', orderRes.status === 201, `status=${orderRes.status}`);
     const orderId = orderRes.json?.order?.id;
+    const pay = orderRes.json?.payment;
     check('返回订单对象含 id', Number.isInteger(orderId));
+    check('下单后订单 status=pending_payment', orderRes.json?.order?.status === 'pending_payment',
+      `status=${orderRes.json?.order?.status}`);
+    check('下单返回 payment 对象', pay && typeof pay === 'object', `payment=${JSON.stringify(pay).slice(0, 120)}`);
+    check('payment.provider 为 wechat/alipay', ['wechat', 'alipay'].includes(pay?.provider),
+      `provider=${pay?.provider}`);
+    check('二维码 qr_data_url 为 PNG data URL', typeof pay?.qr_data_url === 'string'
+      && pay.qr_data_url.startsWith('data:image/png;base64,'), `qr_data_url 前缀=${pay?.qr_data_url?.slice(0, 30)}`);
+    check('payment.expires_at 为未来时间', Number(pay?.expires_at) > Date.now(),
+      `expires_at=${pay?.expires_at}`);
 
     const afterBuy = await req('GET', `/api/products/${favTarget.id}`);
     check('下单后商品状态为 reserved', afterBuy.json?.product?.status === 'reserved',
@@ -209,6 +219,15 @@ async function main() {
     const orderIds = (buyerOrders.json?.list || []).map((o) => o.id);
     check('买家订单列表包含该订单', orderIds.includes(orderId), `ids=${orderIds.join(',')}`);
 
+    // 9.4 模拟扫码支付成功
+    const mock = await req('POST', `/api/payments/${pay?.qr_token}/mock-pay`);
+    check('POST mock-pay 200', mock.status === 200, `status=${mock.status}`);
+    check('支付后订单 status=pending（待收货）', mock.json?.order?.status === 'pending',
+      `status=${mock.json?.order?.status}`);
+    check('支付后 payment.status=paid', mock.json?.payment?.status === 'paid',
+      `status=${mock.json?.payment?.status}`);
+
+    // 9.5 取消订单，商品恢复 on_sale
     const cancel = await req('PATCH', `/api/orders/${orderId}`, { token, body: { action: 'cancel' } });
     check('PATCH 取消订单 200', cancel.status === 200, `status=${cancel.status}`);
 
@@ -229,15 +248,15 @@ async function main() {
   const status = await req('GET', '/api/services/status');
   check('GET /api/services/status 200', status.status === 200, `status=${status.status}`);
   const st = status.json || {};
-  check('status 含 node/python/java/asm 四个键',
-    ['node', 'python', 'java', 'asm'].every((k) => k in st), `keys=${Object.keys(st).join(',')}`);
+  check('status 含 backend/python/java/asm 四个键',
+    ['backend', 'python', 'java', 'asm'].every((k) => k in st), `keys=${Object.keys(st).join(',')}`);
 
   /* ---------- 12. 未知接口 404 ---------- */
   const unknown = await req('GET', '/api/this-route-does-not-exist');
   check('未知接口返回 404', unknown.status === 404, `status=${unknown.status}`);
 
   /* ---------- 汇总 ---------- */
-  console.log(`\n[smoke-api] 合计 PASS=${pass}  FAIL=${fail}`);
+  console.log(`\n[smoke-api] 合计 PASS=${pass}  FAIL=${fail}  总用例=${pass + fail}`);
   if (fail > 0) {
     console.log(`失败用例：${failures.join('；')}`);
     process.exit(1);
