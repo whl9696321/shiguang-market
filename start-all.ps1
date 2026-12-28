@@ -16,29 +16,78 @@ function First-Existing([string[]]$paths) {
   return $null
 }
 
-$node = $env:SHIGUANG_NODE
-if (-not ($node -and (Test-Path -LiteralPath $node))) {
-  $node = First-Existing @((Get-Command node.exe -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }))
+$bdir = Join-Path $root 'backend'
+
+# Node: prefer an interpreter that can actually load the compiled better-sqlite3 binding
+# (a machine may have several Node versions; the native module matches only one ABI).
+$nodeCandidates = @()
+if ($env:SHIGUANG_NODE) { $nodeCandidates += $env:SHIGUANG_NODE }
+$nodeCandidates += @(Get-Command node.exe -ErrorAction SilentlyContinue | Where-Object { $_.Source } | ForEach-Object { $_.Source })
+$nodeCandidates = @($nodeCandidates | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -Unique)
+$hasSqliteDep = Test-Path -LiteralPath (Join-Path $bdir 'node_modules\better-sqlite3')
+$node = $null
+$nodeFallback = $null
+foreach ($cand in $nodeCandidates) {
+  try { $v = & $cand -v 2>$null } catch { continue }
+  if ($LASTEXITCODE -ne 0) { continue }
+  if (-not $nodeFallback) { $nodeFallback = $cand }
+  if ($hasSqliteDep) {
+    Push-Location $bdir
+    try { & $cand -e "const D=require('better-sqlite3'); new D(':memory:').close()" 2>$null | Out-Null; $sqliteOk = ($LASTEXITCODE -eq 0) } finally { Pop-Location }
+    if ($sqliteOk) { $node = $cand; break }
+  } else { $node = $cand; break }
 }
-if (-not $node) { Write-Host '[error] node.exe not found. Install Node.js 18+ or set SHIGUANG_NODE.'; exit 1 }
+if (-not $node) { $node = $nodeFallback }
+if (-not $node) { Write-Host '[error] node.exe not found. Install Node.js 20+ or set SHIGUANG_NODE.'; exit 1 }
+if ($hasSqliteDep -and -not $node) { Write-Host '[error] better-sqlite3 cannot be loaded.'; exit 1 }
+$nodeVer = (& $node -v 2>$null)
+if ($hasSqliteDep) {
+  Push-Location $bdir
+  try { & $node -e "const D=require('better-sqlite3'); new D(':memory:').close()" 2>$null | Out-Null; $sqliteOk = ($LASTEXITCODE -eq 0) } finally { Pop-Location }
+  if (-not $sqliteOk) {
+    $nodeNpm = First-Existing @((Join-Path (Split-Path -Parent $node) 'npm.cmd'), (Get-Command npm.cmd -ErrorAction SilentlyContinue | ForEach-Object { $_.Source }))
+    if ($nodeNpm) {
+      Write-Host ("[fix] rebuilding better-sqlite3 for Node {0} ..." -f $nodeVer)
+      Push-Location $bdir
+      try { & $nodeNpm rebuild better-sqlite3 --no-audit --no-fund 2>$null | Out-Null } finally { Pop-Location }
+      Push-Location $bdir
+      try { & $node -e "const D=require('better-sqlite3'); new D(':memory:').close()" 2>$null | Out-Null; $sqliteOk = ($LASTEXITCODE -eq 0) } finally { Pop-Location }
+    }
+    if (-not $sqliteOk) { Write-Host ("[error] better-sqlite3 is not built for Node {0} ({1}). Run 'npm rebuild better-sqlite3' in backend/." -f $nodeVer, $node); exit 1 }
+  }
+}
 
 $py = $null
 $pillowOk = $false
 $pyCandidates = @()
 if ($env:SHIGUANG_PYTHON) { $pyCandidates += $env:SHIGUANG_PYTHON }
 $pyCandidates += @(Get-Command python.exe -ErrorAction SilentlyContinue | Where-Object { $_.Source } | ForEach-Object { $_.Source })
+$pyFallback = $null
 foreach ($cand in ($pyCandidates | Select-Object -Unique)) {
   if (-not (Test-Path -LiteralPath $cand)) { continue }
   try {
     & $cand -c 'import sys' 2>$null
     if ($LASTEXITCODE -ne 0) { continue }
-    if (-not $py) { $py = $cand }
+    if (-not $pyFallback) { $pyFallback = $cand }
     & $cand -c 'import PIL' 2>$null
     if ($LASTEXITCODE -eq 0) { $py = $cand; $pillowOk = $true; break }
   } catch { }
 }
+if (-not $py) {
+  $py = $pyFallback
+  if ($py) {
+    Write-Host '[fix] Pillow missing, installing with pip ...'
+    & $py -m pip install -r (Join-Path $root 'py-service\requirements.txt') --disable-pip-version-check -q 2>$null
+    & $py -c 'import PIL' 2>$null
+    if ($LASTEXITCODE -eq 0) { $pillowOk = $true }
+  }
+}
 if (-not $py) { Write-Host '[error] python.exe not found. Install Python 3.10+ or set SHIGUANG_PYTHON.'; exit 1 }
-if (-not $pillowOk) { Write-Host '[warn] Pillow is not available in the selected Python. Run: python -m pip install pillow' }
+if (-not $pillowOk) {
+  Write-Host ("[error] Pillow is required by py-service but missing for: {0}" -f $py)
+  Write-Host ("        Run: `"{0}`" -m pip install -r py-service\requirements.txt" -f $py)
+  exit 1
+}
 
 $java = $env:SHIGUANG_JAVA
 if (-not ($java -and (Test-Path -LiteralPath $java))) {
@@ -119,6 +168,8 @@ function Start-ServiceIfNeeded([string]$name, [string]$label, [string]$exe, [str
 }
 
 $failed = $false
+Write-Host ("[tool] node {0}  {1}" -f $nodeVer, $node)
+Write-Host ("[tool] python  {0}" -f $py)
 
 # ---------- 1. Python image / recommend service :8001 ----------
 $pyOk = Start-ServiceIfNeeded -name 'py' -label 'python' -exe $py -argList @('service.py') -workDir (Join-Path $root 'py-service') -port 8001 -healthUrl 'http://127.0.0.1:8001/health'
@@ -147,7 +198,6 @@ $javaOk = Start-ServiceIfNeeded -name 'java' -label 'java' -exe $java -argList @
 if (-not $javaOk) { $failed = $true }
 
 # ---------- 3. Node backend :3000 (seed database on first run) ----------
-$bdir = Join-Path $root 'backend'
 if (-not (Test-Path -LiteralPath (Join-Path $bdir 'node_modules'))) {
   if ($npm) { Write-Host '[build] installing backend dependencies...'; Push-Location $bdir; try { & $npm install --no-audit --no-fund } finally { Pop-Location } }
   else { Write-Host '[error] backend/node_modules is missing and npm.cmd was not found.'; $failed = $true }
